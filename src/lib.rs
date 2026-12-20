@@ -4,7 +4,7 @@ pub mod plays;
 pub mod front;
 
 // Modul tetap bisa dipakai lewat jalur lama, misalnya domins::tile::Tile.
-pub use analyzing::{endgame, handscore, knowledge, livechance};
+pub use analyzing::{endgame, hand_score, knowledge, live_chance};
 pub use engines::{bot, engine, rng, sim};
 pub use plays::{board, mode, moves, player, rules, state, tile};
-pub use front::{hasil, warna, input, simulasi, tampilan, ronde};
+pub use front::{result, color, input, simulation, display, round};

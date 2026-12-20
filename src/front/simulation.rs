@@ -1,4 +1,4 @@
-use crate::warna::{cyan, error, green, yellow};
+use crate::color::{cyan, error, green, yellow};
 use crate::bot::Policy;
 use crate::mode::Mode;
 use crate::rng::time_seed;
@@ -27,20 +27,20 @@ pub fn parse_sim_args(args: &[String]) -> Result<SimConfig, String> {
     })
 }
 
-/// cargo run --release -- sim [duo|solo] [ronde] [dunia] [engine] [lawan]
+/// cargo run --release -- sim [duo|solo] [round] [dunia] [engine] [lawan]
 pub fn run_sim(args: &[String]) {
     let cfg = match parse_sim_args(args) {
         Ok(c) => c,
         Err(e) => {
             error(&e);
-            println!("pakai: sim [duo|solo] [ronde] [dunia] [greedy|kunci] [greedy|kunci]");
+            println!("pakai: sim [duo|solo] [round] [dunia] [greedy|kunci] [greedy|kunci]");
             return;
         }
     };
     println!(
         "{}",
         cyan(&format!(
-            "Simulasi {} ronde, mode {}, {} dunia per keputusan.",
+            "Simulasi {} round, mode {}, {} dunia per keputusan.",
             cfg.games, cfg.mode, cfg.worlds
         ))
     );
@@ -82,7 +82,7 @@ pub fn run_sim(args: &[String]) {
     if diff.abs() < 2.0 * se_diff {
         println!(
             "{}",
-            yellow("Selisih masih dalam batas kebetulan. Tambah jumlah ronde.")
+            yellow("Selisih masih dalam batas kebetulan. Tambah jumlah round.")
         );
     }
     println!("Waktu: {:.0} detik", started.elapsed().as_secs_f64());

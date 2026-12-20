@@ -1,4 +1,4 @@
-use crate::warna::{bold, error};
+use crate::color::{bold, error};
 use crate::board::Side;
 use crate::mode::Mode;
 use crate::player::Player;

@@ -1,10 +1,10 @@
 use crate::front::POLICY;
-use crate::warna::{bold, chance_style, cyan, error, green, paint, yellow};
+use crate::color::{bold, chance_style, cyan, error, green, paint, yellow};
 use crate::board::Side;
 use crate::engine::{Advice, Engine};
-use crate::handscore;
+use crate::hand_score;
 use crate::knowledge::Knowledge;
-use crate::livechance;
+use crate::live_chance;
 use crate::mode::Mode;
 use crate::moves::Move;
 use crate::player::Player;
@@ -56,7 +56,7 @@ pub fn show_chance(state: &GameState, mode: Mode) {
     if state.is_over() {
         return;
     }
-    match livechance::current_chance(state, mode, POLICY, 1000, time_seed()) {
+    match live_chance::current_chance(state, mode, POLICY, 1000, time_seed()) {
         Some(c) => {
             let style = chance_style(c.value, c.error, mode);
             let text = format!(" PELUANG MENANG {:.0}% ", c.value * 100.0);
@@ -150,7 +150,7 @@ pub fn show_unseen(state: &GameState) {
 
 /// Perkiraan peluang menang dari batu yang didapat.
 pub fn show_hand_chance(hand: &[Tile], first: Player, mode: Mode, rule: OpeningRule) {
-    match handscore::hand_chance(hand, first, mode, rule, 2000, time_seed()) {
+    match hand_score::hand_chance(hand, first, mode, rule, 2000, time_seed()) {
         Some(s) => {
             let style = chance_style(s.chance, s.error, mode);
             let text = format!(" PELUANG MENANG {:.0}% ", s.chance * 100.0);
@@ -223,7 +223,7 @@ pub fn show_my_turn_hint(state: &GameState, engine: &mut Engine) -> Option<Advic
                 );
                 println!("{}", yellow(&line));
             }
-            let foot = format!("({} simulasi) Ketik 'r' untuk menjalankan.", worlds);
+            let foot = format!("({} simulation) Ketik 'r' untuk menjalankan.", worlds);
             println!("{}", yellow(&foot));
         }
     }

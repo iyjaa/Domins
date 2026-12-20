@@ -1,8 +1,8 @@
 use domins::player::Player;
 use domins::front::input::{ask_mode, ask_variant};
-use domins::front::ronde::{play_round, setup_round};
-use domins::front::simulasi::run_sim;
-use domins::front::warna::{bold, cyan};
+use domins::front::round::{play_round, setup_round};
+use domins::front::simulation::run_sim;
+use domins::front::color::{bold, cyan};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

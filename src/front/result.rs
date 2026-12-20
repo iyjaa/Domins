@@ -1,6 +1,6 @@
 use crate::input::{ask_yes_no, is_quit, parse_tiles, read_line};
-use crate::tampilan::show_unseen;
-use crate::warna::{bold, cyan, error, green, red, yellow};
+use crate::display::show_unseen;
+use crate::color::{bold, cyan, error, green, red, yellow};
 use crate::endgame::{self, Verdict};
 use crate::knowledge::Knowledge;
 use crate::mode::{Finish, Mode};
@@ -106,7 +106,7 @@ pub fn show_analysis(state: &GameState, mode: Mode) {
                 c * 100.0
             ))
         ),
-        Verdict::Unknown => error("data tidak konsisten, hasil tidak bisa diperkirakan"),
+        Verdict::Unknown => error("data tidak konsisten, result tidak bisa diperkirakan"),
     }
 }
 
@@ -123,7 +123,7 @@ pub fn show_result(state: &GameState, mode: Mode) -> Vec<Player> {
             println!("{}", yellow("Meja terkunci, kartu diadu."));
             show_unseen(state);
             show_analysis(state, mode);
-            if !ask_yes_no("Masukkan batu sisa lawan untuk hasil pasti? (y/n)> ") {
+            if !ask_yes_no("Masukkan batu sisa lawan untuk result pasti? (y/n)> ") {
                 return Vec::new();
             }
             println!(

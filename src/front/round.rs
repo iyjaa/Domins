@@ -1,11 +1,11 @@
 use crate::front::POLICY;
-use crate::hasil::show_result;
+use crate::result::show_result;
 use crate::input::{Command, ask_first, ask_hand, ask_side, ask_yes_no, parse_command, read_line};
-use crate::tampilan::{
+use crate::display::{
     print_help, report, show_board, show_chance, show_hand_chance, show_my_turn_hint, show_status,
     show_unseen, show_unseen_number,
 };
-use crate::warna::{error, green, yellow};
+use crate::color::{error, green, yellow};
 use crate::board::Side;
 use crate::engine::{Advice, Budget, Engine};
 use crate::mode::Mode;
@@ -54,7 +54,7 @@ pub fn setup_round(
                 let names: Vec<String> = last_winners.iter().map(|&p| mode.label(p)).collect();
                 println!(
                     "{}",
-                    yellow(&format!("Pemenang ronde lalu: {}", names.join(" & ")))
+                    yellow(&format!("Pemenang round lalu: {}", names.join(" & ")))
                 );
             }
             ask_first(mode)?
@@ -88,7 +88,7 @@ pub fn handle_play(state: &mut GameState, tile: Tile, side: Option<Side>, mode: 
     report(result, state, mode);
 }
 
-/// Mengembalikan true kalau mau ronde baru, false kalau berhenti.
+/// Mengembalikan true kalau mau round baru, false kalau berhenti.
 pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
     let mut engine = Engine::new(mode, Budget::default(), time_seed()).with_policy(POLICY);
     show_status(&state, mode);
