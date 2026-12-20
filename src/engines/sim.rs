@@ -1,0 +1,262 @@
+use crate::bot::{self, Policy, View};
+use crate::engine::{Advice, Budget, Engine};
+use crate::mode::{Finish, Mode};
+use crate::moves::Action;
+use crate::player::Player;
+use crate::rng::Rng;
+use crate::rules::OpeningRule;
+use crate::state::GameState;
+use crate::tile::Tile;
+use std::time::Duration;
+
+const MAX_TURNS: usize = 200;
+
+type Hands = [Vec<Tile>; 4];
+
+#[derive(Clone, Copy, Debug)]
+pub struct SimConfig {
+    pub rule: OpeningRule,
+    pub games: usize,
+    pub mode: Mode,
+    /// Jumlah dunia acak per keputusan engine.
+    pub worlds: usize,
+    /// Cara engine memodelkan pemain lain.
+    pub engine_policy: Policy,
+    /// Cara tiga pemain lain (dan P0 pembanding) benar-benar bermain.
+    pub opponent_policy: Policy,
+    pub seed: u64,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct SimResult {
+    pub games: usize,
+    /// Rata-rata nilai (menang 1, seri 0.5) saat P0 bermain seperti bot biasa.
+    pub baseline: f64,
+    /// Rata-rata nilai saat P0 dibantu engine.
+    pub with_engine: f64,
+}
+
+/// Galat baku perkiraan untuk rata-rata p dari n ronde.
+pub fn std_error(p: f64, n: usize) -> f64 {
+    if n == 0 {
+        0.0
+    } else {
+        (p * (1.0 - p) / n as f64).sqrt()
+    }
+}
+
+fn deal(rng: &mut Rng) -> Hands {
+    let mut tiles = Tile::all();
+    rng.shuffle(&mut tiles);
+    let mut hands: Hands = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    for (i, t) in tiles.into_iter().enumerate() {
+        hands[i % 4].push(t);
+    }
+    hands
+}
+
+fn bot_action(
+    policy: Policy,
+    state: &GameState,
+    player: Player,
+    hands: &Hands,
+    count: [u8; 7],
+    pips: u32,
+    rng: &mut Rng,
+) -> Action {
+    let moves = state.legal_moves(&hands[player.index()]);
+    let view = View {
+        board: state.board(),
+        me: player,
+        hands,
+        played_count: count,
+        played_pips: pips,
+    };
+    match bot::choose(policy, &view, &moves, rng) {
+        Some((tile, side)) => Action::Play(tile, side),
+        None => Action::Pass,
+    }
+}
+
+/// Memainkan satu ronde penuh dan mengembalikan nilainya untuk P0.
+pub(crate) fn play_game(
+    cfg: &SimConfig,
+    deal: &Hands,
+    first: Player,
+    use_engine: bool,
+    seed: u64,
+) -> f64 {
+    let mut rng = Rng::new(seed);
+    let budget = Budget {
+        time: Duration::from_secs(3600),
+        max_worlds: cfg.worlds,
+    };
+    let mut engine =
+        Engine::new(cfg.mode, budget, seed ^ 0x5DEE_CE66D).with_policy(cfg.engine_policy);
+
+    let mut state = match GameState::new(&deal[0], first) {
+        Ok(s) => s.with_rule(cfg.rule),
+        Err(_) => return 0.0,
+    };
+    let mut hands = deal.clone();
+    let mut count = [0u8; 7];
+    let mut pips = 0u32;
+
+    for _ in 0..MAX_TURNS {
+        if state.is_over() {
+            break;
+        }
+        let player = state.current_player();
+
+        let action = if use_engine && player == Player::ME {
+            match engine.advise(&state) {
+                Ok(Advice::MustPass) => Action::Pass,
+                Ok(Advice::OnlyMove(tile, side)) => Action::Play(tile, side),
+                Ok(Advice::Ranked { options, .. }) => match options.first() {
+                    Some(best) => Action::Play(best.tile, best.side),
+                    None => Action::Pass,
+                },
+                Err(_) => bot_action(
+                    cfg.opponent_policy,
+                    &state,
+                    player,
+                    &hands,
+                    count,
+                    pips,
+                    &mut rng,
+                ),
+            }
+        } else {
+            bot_action(
+                cfg.opponent_policy,
+                &state,
+                player,
+                &hands,
+                count,
+                pips,
+                &mut rng,
+            )
+        };
+
+        if state.apply(action).is_err() {
+            break;
+        }
+        if let Action::Play(tile, _side) = action {
+            let hand = &mut hands[player.index()];
+            if let Some(i) = hand.iter().position(|&t| t == tile) {
+                hand.swap_remove(i);
+            }
+            bot::note_played(&mut count, &mut pips, tile);
+        }
+    }
+
+    let finish = match Player::all()
+        .into_iter()
+        .find(|p| hands[p.index()].is_empty())
+    {
+        Some(p) => Finish::Emptied(p),
+        None => {
+            let mut left = [0u32; 4];
+            for (i, h) in hands.iter().enumerate() {
+                left[i] = h.iter().map(|t| t.pips() as u32).sum();
+            }
+            Finish::Blocked { pips: left }
+        }
+    };
+    cfg.mode.value(Player::ME, finish)
+}
+
+/// Menjalankan simulasi. `on_progress(selesai, total)` dipanggil tiap ronde.
+pub fn run<F: FnMut(usize, usize)>(cfg: &SimConfig, mut on_progress: F) -> SimResult {
+    let mut rng = Rng::new(cfg.seed);
+    let mut base = 0.0;
+    let mut eng = 0.0;
+    for g in 0..cfg.games {
+        let hands = deal(&mut rng);
+        let first = match cfg.rule {
+            OpeningRule::MustPlay(t) => Player::all()
+                .into_iter()
+                .find(|p| hands[p.index()].contains(&t))
+                .unwrap_or(Player::ME),
+            _ => Player::all()[rng.below(4)],
+        };
+        let seed = cfg
+            .seed
+            .wrapping_add((g as u64).wrapping_mul(7919))
+            .wrapping_add(1);
+        base += play_game(cfg, &hands, first, false, seed);
+        eng += play_game(cfg, &hands, first, true, seed);
+        on_progress(g + 1, cfg.games);
+    }
+    let n = cfg.games.max(1) as f64;
+    SimResult {
+        games: cfg.games,
+        baseline: base / n,
+        with_engine: eng / n,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simulasi_dengan_aturan_pembuka() {
+        for rule in [
+            OpeningRule::MustPlayDouble,
+            OpeningRule::MustPlay(Tile::new(0, 0).unwrap()),
+        ] {
+            let cfg = SimConfig {
+                rule,
+                ..kecil(Mode::Solo)
+            };
+            let r = run(&cfg, |_, _| {});
+            assert!((0.0..=1.0).contains(&r.baseline));
+            assert!((0.0..=1.0).contains(&r.with_engine));
+        }
+    }
+
+    fn kecil(mode: Mode) -> SimConfig {
+        SimConfig {
+            rule: OpeningRule::Free,
+            games: 6,
+            mode,
+            worlds: 5,
+            engine_policy: Policy::LockAware,
+            opponent_policy: Policy::Greedy,
+            seed: 11,
+        }
+    }
+
+    #[test]
+    fn pembagian_batu_lengkap() {
+        let mut rng = Rng::new(9);
+        let hands = deal(&mut rng);
+        for h in &hands {
+            assert_eq!(h.len(), 7);
+        }
+        let mut all: Vec<Tile> = hands.iter().flatten().copied().collect();
+        assert_eq!(all.len(), 28);
+        all.sort_by_key(|t| (t.low(), t.high()));
+        all.dedup();
+        assert_eq!(all.len(), 28);
+    }
+
+    #[test]
+    fn simulasi_selesai_dan_nilai_wajar() {
+        for mode in [Mode::Duo, Mode::Solo] {
+            let r = run(&kecil(mode), |_, _| {});
+            assert_eq!(r.games, 6);
+            assert!((0.0..=1.0).contains(&r.baseline));
+            assert!((0.0..=1.0).contains(&r.with_engine));
+        }
+    }
+
+    #[test]
+    fn seed_sama_hasil_sama() {
+        let a = run(&kecil(Mode::Solo), |_, _| {});
+        let b = run(&kecil(Mode::Solo), |_, _| {});
+        assert_eq!(a.baseline, b.baseline);
+        assert_eq!(a.with_engine, b.with_engine);
+    }
+}

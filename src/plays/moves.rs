@@ -1,0 +1,108 @@
+use crate::board::Side;
+use crate::mode::Mode;
+use crate::player::Player;
+use crate::tile::Tile;
+use std::fmt;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Action {
+    Play(Tile, Side),
+    Pass,
+}
+
+/// Satu baris di riwayat: siapa melakukan apa.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Move {
+    pub player: Player,
+    pub action: Action,
+}
+
+impl Move {
+    pub fn play(player: Player, tile: Tile, side: Side) -> Move {
+        Move {
+            player,
+            action: Action::Play(tile, side),
+        }
+    }
+
+    pub fn pass(player: Player) -> Move {
+        Move {
+            player,
+            action: Action::Pass,
+        }
+    }
+
+    pub fn tile(&self) -> Option<Tile> {
+        match self.action {
+            Action::Play(tile, _) => Some(tile),
+            Action::Pass => None,
+        }
+    }
+
+    pub fn is_pass(&self) -> bool {
+        self.action == Action::Pass
+    }
+
+    fn text(&self, who: &str) -> String {
+        match self.action {
+            Action::Play(tile, side) => {
+                let sisi = match side {
+                    Side::Left => "kiri",
+                    Side::Right => "kanan",
+                };
+                format!("{} mengeluarkan {} ({})", who, tile, sisi)
+            }
+            Action::Pass => format!("{} pass", who),
+        }
+    }
+
+    /// Kalimat dengan nama pemain sesuai mode (teman hanya ada di duo).
+    pub fn describe(&self, mode: Mode) -> String {
+        self.text(&mode.label(self.player))
+    }
+}
+
+impl fmt::Display for Move {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", self.text(&self.player.to_string()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn t(x: u8, y: u8) -> Tile {
+        Tile::new(x, y).unwrap()
+    }
+
+    fn p(n: usize) -> Player {
+        Player::all()[n]
+    }
+
+    #[test]
+    fn teks_langkah_main() {
+        let m = Move::play(p(1), t(3, 5), Side::Left);
+        assert_eq!(m.to_string(), "P2 mengeluarkan 3-5 (kiri)");
+    }
+
+    #[test]
+    fn teks_langkah_pass() {
+        let m = Move::pass(p(2));
+        assert_eq!(m.to_string(), "P3 pass");
+    }
+
+    #[test]
+    fn pass_tidak_punya_batu() {
+        let m = Move::pass(Player::ME);
+        assert!(m.is_pass());
+        assert_eq!(m.tile(), None);
+    }
+
+    #[test]
+    fn nama_pemain_mengikuti_mode() {
+        let m = Move::pass(p(2));
+        assert_eq!(m.describe(Mode::Duo), "P3 (teman) pass");
+        assert_eq!(m.describe(Mode::Solo), "P3 pass");
+    }
+}

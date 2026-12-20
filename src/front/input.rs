@@ -1,0 +1,234 @@
+use crate::warna::{bold, error};
+use crate::board::Side;
+use crate::mode::Mode;
+use crate::player::Player;
+use crate::rules::Variant;
+use crate::state::GameState;
+use crate::tile::Tile;
+use std::io::{self, Write};
+
+pub enum Command {
+    UnseenNumber(u8),
+    Quit,
+    Help,
+    Status,
+    Undo,
+    Pass,
+    Recommend,
+    Unseen,
+    Play(Tile, Option<Side>),
+}
+
+/// Membaca satu baris. None = input berakhir (Ctrl+D) atau error serius.
+/// Karakter aneh dari keyboard HP tidak membuat program berhenti.
+pub fn read_line(prompt: &str) -> Option<String> {
+    print!("{}", bold(prompt));
+    let _ = io::stdout().flush();
+    let mut buf = String::new();
+    match io::stdin().read_line(&mut buf) {
+        Ok(0) => None,
+        Ok(_) => Some(buf.trim().to_string()),
+        Err(e) if e.kind() == io::ErrorKind::InvalidData => {
+            error("ada karakter yang tidak terbaca");
+            Some(String::new())
+        }
+        Err(_) => None,
+    }
+}
+
+pub fn is_quit(line: &str) -> bool {
+    line.eq_ignore_ascii_case("keluar") || line.eq_ignore_ascii_case("q")
+}
+
+pub fn parse_side(s: &str) -> Option<Side> {
+    match s.to_lowercase().as_str() {
+        "ki" | "kiri" => Some(Side::Left),
+        "ka" | "kanan" => Some(Side::Right),
+        _ => None,
+    }
+}
+
+pub fn is_single_digit(s: &str) -> bool {
+    s.len() == 1 && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Membaca daftar batu. Angka tunggal berurutan dipasangkan ("3 4" = 3-4).
+pub fn parse_tiles(line: &str) -> Result<Vec<Tile>, String> {
+    let tokens: Vec<&str> = line.split_whitespace().collect();
+    let mut tiles = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        let tok = tokens[i];
+        if is_single_digit(tok) {
+            match tokens.get(i + 1) {
+                Some(next) if is_single_digit(next) => {
+                    let tile = format!("{}{}", tok, next)
+                        .parse::<Tile>()
+                        .map_err(|e| format!("'{} {}': {}", tok, next, e))?;
+                    tiles.push(tile);
+                    i += 2;
+                }
+                _ => return Err(format!("'{}': batu tidak lengkap, contoh 3-4", tok)),
+            }
+        } else {
+            let tile = tok
+                .parse::<Tile>()
+                .map_err(|e| format!("'{}': {}", tok, e))?;
+            tiles.push(tile);
+            i += 1;
+        }
+    }
+    Ok(tiles)
+}
+
+pub fn parse_command(line: &str) -> Result<Command, String> {
+    let tokens: Vec<&str> = line.split_whitespace().collect();
+    let first = match tokens.first() {
+        Some(f) => *f,
+        None => return Err("ketik batu (contoh 3-4) atau 'bantu'".to_string()),
+    };
+    let lower = first.to_lowercase();
+    match lower.as_str() {
+        "keluar" | "q" => Ok(Command::Quit),
+        "bantu" | "?" | "help" => Ok(Command::Help),
+        "status" | "s" => Ok(Command::Status),
+        "undo" | "u" => Ok(Command::Undo),
+        "pass" | "p" => Ok(Command::Pass),
+        "rekomendasi" | "r" => Ok(Command::Recommend),
+        "belum" | "b" => Ok(Command::Unseen),
+        _ => {
+            // "3b" = batu angka 3 yang belum keluar
+            if let Some(digits) = lower.strip_suffix('b') {
+                if let Ok(n) = digits.parse::<u8>() {
+                    return if n <= 6 {
+                        Ok(Command::UnseenNumber(n))
+                    } else {
+                        Err("angka harus 0 sampai 6".to_string())
+                    };
+                }
+            }
+            // Batu: "3-4", "34", "3.4", atau "3 4" (dua angka dipisah spasi).
+            let (tile, rest): (Tile, &[&str]) =
+                if is_single_digit(first) && tokens.len() >= 2 && is_single_digit(tokens[1]) {
+                    let joined = format!("{}{}", first, tokens[1]);
+                    (joined.parse::<Tile>()?, &tokens[2..])
+                } else {
+                    (first.parse::<Tile>()?, &tokens[1..])
+                };
+            let side = match rest.first() {
+                None => None,
+                Some(s) => Some(parse_side(s).ok_or("sisi harus ki atau ka")?),
+            };
+            if rest.len() > 1 {
+                return Err("terlalu banyak kata, contoh: 3-4 ki".to_string());
+            }
+            Ok(Command::Play(tile, side))
+        }
+    }
+}
+
+pub fn ask_variant() -> Option<Variant> {
+    loop {
+        let line = read_line("Aturan? biasa atau spilang> ")?;
+        if line.is_empty() {
+            continue;
+        }
+        if is_quit(&line) {
+            return None;
+        }
+        match line.parse::<Variant>() {
+            Ok(v) => return Some(v),
+            Err(e) => error(&e),
+        }
+    }
+}
+
+pub fn ask_mode() -> Option<Mode> {
+    loop {
+        let line = read_line("Mode? duo atau solo> ")?;
+        if line.is_empty() {
+            continue;
+        }
+        if is_quit(&line) {
+            return None;
+        }
+        match line.parse::<Mode>() {
+            Ok(m) => return Some(m),
+            Err(e) => error(&e),
+        }
+    }
+}
+
+pub fn ask_hand() -> Option<Vec<Tile>> {
+    loop {
+        let line = read_line("Batumu (7 batu, contoh 66 63)> ")?;
+        if line.is_empty() {
+            continue;
+        }
+        if is_quit(&line) {
+            return None;
+        }
+        let tiles = match parse_tiles(&line) {
+            Ok(t) => t,
+            Err(e) => {
+                error(&e);
+                continue;
+            }
+        };
+        // GameState::new sekaligus memeriksa jumlah dan batu dobel.
+        match GameState::new(&tiles, Player::ME) {
+            Ok(_) => return Some(tiles),
+            Err(e) => error(&e),
+        }
+    }
+}
+
+pub fn ask_first(mode: Mode) -> Option<Player> {
+    let prompt = match mode {
+        Mode::Duo => "Siapa jalan pertama? 1=kamu, 2, 3=teman, 4> ",
+        Mode::Solo => "Siapa jalan pertama? 1=kamu, 2, 3, 4> ",
+    };
+    loop {
+        let line = read_line(prompt)?;
+        if line.is_empty() {
+            continue;
+        }
+        if is_quit(&line) {
+            return None;
+        }
+        match line.parse::<Player>() {
+            Ok(p) => return Some(p),
+            Err(e) => error(&e),
+        }
+    }
+}
+
+pub fn ask_side(tile: Tile) -> Option<Side> {
+    loop {
+        let line = read_line(&format!("{} bisa di dua sisi. Sisi? (ki/ka/batal)> ", tile))?;
+        if line.is_empty() {
+            continue;
+        }
+        if line.eq_ignore_ascii_case("batal") {
+            return None;
+        }
+        match parse_side(&line) {
+            Some(s) => return Some(s),
+            None => error("ketik ki atau ka"),
+        }
+    }
+}
+
+pub fn ask_yes_no(prompt: &str) -> bool {
+    loop {
+        let line = match read_line(prompt) {
+            Some(l) => l,
+            None => return false,
+        };
+        match line.to_lowercase().as_str() {
+            "y" | "ya" => return true,
+            "n" | "t" | "tidak" => return false,
+            _ => error("ketik y atau n"),
+        }
+    }
+}
