@@ -3,6 +3,7 @@ use crate::color::{bold, chance_style, cyan, error, green, paint, yellow};
 use crate::engine::{Advice, Engine};
 use crate::front::POLICY;
 use crate::hand_score;
+use crate::i18n;
 use crate::knowledge::Knowledge;
 use crate::live_chance;
 use crate::mode::Mode;
@@ -14,16 +15,17 @@ use crate::state::GameState;
 use crate::tile::Tile;
 
 pub fn print_help() {
-    println!("{}", bold("Ketik:"));
-    println!("  3-4       keluarkan batu (juga 34, 3.4, atau 3 4)");
-    println!("  3-4 ki    langsung pilih sisi (ki=kiri, ka=kanan)");
-    println!("  r         jalankan batu rekomendasi");
-    println!("  p         pass");
-    println!("  u         batalkan input terakhir");
-    println!("  s         lihat status");
-    println!("  b         daftar batu yang belum keluar");
-    println!("  3b        batu angka 3 yang belum keluar (0b sampai 6b)");
-    println!("  keluar    berhenti");
+    let m = i18n::msg();
+    println!("{}", bold(m.help_title));
+    println!("  3-4       {}", m.help_play_tile);
+    println!("  3-4 {}    {}", m.help_side_key, m.help_play_side);
+    println!("  r         {}", m.help_recommend);
+    println!("  p         {}", m.help_pass);
+    println!("  u         {}", m.help_undo);
+    println!("  s         {}", m.help_status);
+    println!("  b         {}", m.help_unseen);
+    println!("  3b        {}", m.help_unseen_number);
+    println!("  q         {}", m.help_quit);
 }
 
 pub fn join<T: ToString>(items: &[T], sep: &str) -> String {
@@ -36,16 +38,18 @@ pub fn join<T: ToString>(items: &[T], sep: &str) -> String {
 
 pub fn side_name(side: Side) -> &'static str {
     match side {
-        Side::Left => "kiri",
-        Side::Right => "kanan",
+        Side::Left => i18n::msg().side_left,
+        Side::Right => i18n::msg().side_right,
     }
 }
 
 pub fn show_board(state: &GameState) {
-    let text = format!(
-        "Meja: {}  (sisa batumu: {})",
-        state.board(),
-        state.my_hand().len()
+    let text = i18n::fill(
+        i18n::msg().board_hand,
+        &[
+            &state.board().to_string(),
+            &state.my_hand().len().to_string(),
+        ],
     );
     println!("{}", cyan(&text));
     show_summary(state);
@@ -59,13 +63,13 @@ pub fn show_chance(state: &GameState, mode: Mode) {
     match live_chance::current_chance(state, mode, POLICY, 1000, time_seed()) {
         Some(c) => {
             let style = chance_style(c.value, c.error, mode);
-            let text = format!(" PELUANG MENANG {:.0}% ", c.value * 100.0);
+            let text = i18n::fill(
+                i18n::msg().win_chance,
+                &[&format!("{:.0}", c.value * 100.0)],
+            );
             println!("{} (+-{:.0})", paint(style, &text), c.error * 100.0);
         }
-        None => println!(
-            "{}",
-            yellow("Peluang tidak bisa dihitung (cek input pass atau ketik 'u').")
-        ),
+        None => println!("{}", yellow(i18n::msg().chance_unavailable)),
     }
 }
 
@@ -75,7 +79,13 @@ pub fn show_summary(state: &GameState) {
     let parts: Vec<String> = (0..=6u8)
         .map(|n| format!("{}:{}", n, k.unseen_with(n).len()))
         .collect();
-    println!("{}", cyan(&format!("Sisa per angka: {}", parts.join(" "))));
+    println!(
+        "{}",
+        cyan(&i18n::fill(
+            i18n::msg().unseen_per_number,
+            &[&parts.join(" ")]
+        ))
+    );
 }
 
 /// The "3b" command: any unplayed tile containing 3.
@@ -85,26 +95,33 @@ pub fn show_unseen_number(state: &GameState, n: u8) {
     if tiles.is_empty() {
         println!(
             "{}",
-            cyan(&format!("Angka {}: tidak ada yang belum keluar", n))
+            cyan(&i18n::fill(
+                i18n::msg().unseen_number_empty,
+                &[&n.to_string()],
+            ))
         );
     } else {
         println!(
             "{}",
-            cyan(&format!(
-                "Angka {} belum keluar ({}): {}",
-                n,
-                tiles.len(),
-                join(&tiles, " ")
+            cyan(&i18n::fill(
+                i18n::msg().unseen_number_list,
+                &[&n.to_string(), &tiles.len().to_string(), &join(&tiles, " ")],
             ))
         );
     }
 }
 
 pub fn show_status(state: &GameState, mode: Mode) {
-    println!("{}", cyan(&format!("Meja: {}", state.board())));
     println!(
         "{}",
-        cyan(&format!("Tanganmu: {}", join(&state.my_hand(), " ")))
+        cyan(&format!("{}: {}", i18n::msg().board_label, state.board()))
+    );
+    println!(
+        "{}",
+        cyan(&i18n::fill(
+            i18n::msg().hand_label,
+            &[&join(&state.my_hand(), " ")],
+        ))
     );
     show_summary(state);
     let k = Knowledge::from_state(state);
@@ -118,11 +135,9 @@ pub fn show_status(state: &GameState, mode: Mode) {
         } else {
             join(&lacks, ", ")
         };
-        let line = format!(
-            "{}: sisa {} batu, tidak punya: {}",
-            mode.label(p),
-            k.remaining(p),
-            info
+        let line = i18n::fill(
+            i18n::msg().player_status,
+            &[&mode.label(p), &k.remaining(p).to_string(), &info],
         );
         println!("{}", cyan(&line));
     }
@@ -133,17 +148,19 @@ pub fn show_unseen(state: &GameState) {
     let unseen = k.unseen();
     println!(
         "{}",
-        cyan(&format!(
-            "Belum keluar ({}): {}",
-            unseen.len(),
-            join(unseen, " ")
+        cyan(&i18n::fill(
+            i18n::msg().unseen_tiles,
+            &[&unseen.len().to_string(), &join(unseen, " ")],
         ))
     );
     let doubles: Vec<Tile> = unseen.iter().copied().filter(|t| t.is_double()).collect();
     if !doubles.is_empty() {
         println!(
             "{}",
-            cyan(&format!("Balak belum keluar: {}", join(&doubles, " ")))
+            cyan(&i18n::fill(
+                i18n::msg().unseen_doubles,
+                &[&join(&doubles, " ")],
+            ))
         );
     }
 }
@@ -153,25 +170,33 @@ pub fn show_hand_chance(hand: &[Tile], first: Player, mode: Mode, rule: OpeningR
     match hand_score::hand_chance(hand, first, mode, rule, 2000, time_seed()) {
         Some(s) => {
             let style = chance_style(s.chance, s.error, mode);
-            let text = format!(" PELUANG MENANG {:.0}% ", s.chance * 100.0);
-            let detail = format!(
-                "(rata-rata {:.0}%, +-{:.0})",
-                s.baseline * 100.0,
-                s.error * 100.0
+            let text = i18n::fill(
+                i18n::msg().win_chance,
+                &[&format!("{:.0}", s.chance * 100.0)],
+            );
+            let detail = i18n::fill(
+                i18n::msg().hand_chance_detail,
+                &[
+                    &format!("{:.0}", s.baseline * 100.0),
+                    &format!("{:.0}", s.error * 100.0),
+                ],
             );
             let verdict = if s.chance > s.baseline + 2.0 * s.error {
-                "di atas rata-rata"
+                i18n::msg().above_average
             } else if s.chance < s.baseline - 2.0 * s.error {
-                "di bawah rata-rata"
+                i18n::msg().below_average
             } else {
-                "sekitar rata-rata"
+                i18n::msg().around_average
             };
-            println!("Batu ini: {} {} {}", paint(style, &text), detail, verdict);
+            println!(
+                "{}",
+                i18n::fill(
+                    i18n::msg().hand_chance_line,
+                    &[&paint(style, &text), &detail, verdict],
+                )
+            );
         }
-        None => println!(
-            "{}",
-            yellow("Peluang dari batu ini tidak bisa dihitung (cek pembuka dan batumu).")
-        ),
+        None => println!("{}", yellow(i18n::msg().hand_chance_unavailable)),
     }
 }
 
@@ -187,30 +212,28 @@ pub fn show_my_turn_hint(state: &GameState, engine: &mut Engine) -> Option<Advic
     match &advice {
         Advice::MustPass => {
             let text = if state.board().is_empty() {
-                format!(
-                    "{}. Ketik 'r' atau 'p' untuk pass.",
-                    state.rule().describe()
-                )
+                i18n::fill(i18n::msg().must_pass_hint, &[&state.rule().describe()])
             } else {
-                "Kamu tidak punya batu yang cocok. Ketik 'r' atau 'p' untuk pass.".to_string()
+                i18n::msg().no_matching_tile_hint.to_string()
             };
             println!("{}", yellow(&text));
         }
         Advice::OnlyMove(tile, side) => {
-            let text = format!(
-                "Satu-satunya langkah: {} ({}). Perhitungan dilewati. Ketik 'r' untuk menjalankan.",
-                tile,
-                side_name(*side)
+            let text = i18n::fill(
+                i18n::msg().only_move_hint,
+                &[&tile.to_string(), side_name(*side)],
             );
             println!("{}", yellow(&text));
         }
         Advice::Ranked { options, worlds } => {
             if let Some(best) = options.first() {
-                let head = format!(
-                    "Rekomendasi: {} ({}), peluang menang {:.0}%",
-                    best.tile,
-                    side_name(best.side),
-                    best.score * 100.0
+                let head = i18n::fill(
+                    i18n::msg().recommendation_hint,
+                    &[
+                        &best.tile.to_string(),
+                        side_name(best.side),
+                        &format!("{:.0}", best.score * 100.0),
+                    ],
                 );
                 println!("{}", paint("1;33", &head));
             }
@@ -223,7 +246,7 @@ pub fn show_my_turn_hint(state: &GameState, engine: &mut Engine) -> Option<Advic
                 );
                 println!("{}", yellow(&line));
             }
-            let foot = format!("({} simulation) Ketik 'r' untuk menjalankan.", worlds);
+            let foot = i18n::fill(i18n::msg().recommendation_footer, &[&worlds.to_string()]);
             println!("{}", yellow(&foot));
         }
     }

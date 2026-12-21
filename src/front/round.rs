@@ -41,7 +41,10 @@ pub fn setup_round(
     } else {
         println!(
             "{}",
-            yellow(&format!("{} {}: {}", m.round_title, round, rule.describe()))
+            yellow(&fill(
+                m.round_title_line,
+                &[m.round_title, &round.to_string(), &rule.describe()],
+            ))
         );
     }
 
@@ -49,7 +52,10 @@ pub fn setup_round(
 
     let first = match rule {
         OpeningRule::MustPlay(t) if hand.contains(&t) => {
-            println!("{}", yellow(&fill(m.holding_opener, &[&t.to_string()])));
+            println!(
+                "{}",
+                yellow(&fill(m.player_first_because_holds_tile, &[&t.to_string()],))
+            );
             Player::ME
         }
         _ => {
@@ -104,7 +110,7 @@ pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
         if state.is_over() {
             println!("{}", green(i18n::msg().round_finished));
             let winners = show_result(&state, mode);
-            return if ask_yes_no(i18n::msg().ask_new_round) {
+            return if ask_yes_no(i18n::msg().prompt_new_round) {
                 Some(winners)
             } else {
                 None
@@ -136,18 +142,21 @@ pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
             Ok(Command::Undo) => {
                 match state.undo() {
                     Some(m) => {
-                        println!("{}", yellow(&format!("Dibatalkan: {}", m.describe(mode))));
+                        println!(
+                            "{}",
+                            yellow(&fill(i18n::msg().undo_move, &[&m.describe(mode)],))
+                        );
                         show_board(&state);
                         show_chance(&state, mode);
                     }
-                    None => error("belum ada yang bisa dibatalkan"),
+                    None => error(i18n::msg().no_undo),
                 }
                 hinted_at = None;
                 cached = None;
             }
             Ok(Command::Recommend) => {
                 if player != Player::ME {
-                    error("'r' hanya bisa dipakai di giliranmu");
+                    error(i18n::msg().recommend_only_on_turn);
                 } else {
                     let advice = match cached.take() {
                         Some(a) => Some(a),
@@ -165,7 +174,7 @@ pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
                                 let result = state.apply(action);
                                 report(result, &state, mode);
                             }
-                            None => error("tidak ada rekomendasi"),
+                            None => error(i18n::msg().no_recommendation),
                         }
                     }
                 }

@@ -86,17 +86,17 @@ impl FromStr for Tile {
             // "35" means numbers 3 and 5. Splitting by byte is safe because both are digits.
             s.split_at(1)
         } else {
-            return Err("format batu: 3-5, 35, 3.5, atau 3 5".to_string());
+            return Err(crate::i18n::msg().err_tile_format.to_string());
         };
         let x: u8 = a
             .trim()
             .parse()
-            .map_err(|_| "angka tidak valid".to_string())?;
+            .map_err(|_| crate::i18n::msg().err_number_invalid.to_string())?;
         let y: u8 = b
             .trim()
             .parse()
-            .map_err(|_| "angka tidak valid".to_string())?;
-        Tile::new(x, y).ok_or_else(|| "angka harus 0 sampai 6".to_string())
+            .map_err(|_| crate::i18n::msg().err_number_invalid.to_string())?;
+        Tile::new(x, y).ok_or_else(|| crate::i18n::msg().err_number_range.to_string())
     }
 }
 

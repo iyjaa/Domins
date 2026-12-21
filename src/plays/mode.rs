@@ -74,11 +74,11 @@ impl Mode {
             }
         }
     }
-    /// Display name for a player. "teman" appears only in duo mode.
+    /// Display name for a player. The partner label appears only in duo mode.
     pub fn label(&self, p: Player) -> String {
         match (*self, p.index()) {
-            (_, 0) => "P1 (kamu)".to_string(),
-            (Mode::Duo, 2) => "P3 (teman)".to_string(),
+            (_, 0) => crate::i18n::msg().player_me.to_string(),
+            (Mode::Duo, 2) => crate::i18n::msg().player_partner.to_string(),
             _ => format!("P{}", p.index() + 1),
         }
     }

@@ -30,7 +30,7 @@ pub fn read_line(prompt: &str) -> Option<String> {
         Ok(0) => None,
         Ok(_) => Some(buf.trim().to_string()),
         Err(e) if e.kind() == io::ErrorKind::InvalidData => {
-            error("ada karakter yang tidak terbaca");
+            error(i18n::msg().err_unreadable_character);
             Some(String::new())
         }
         Err(_) => None,
@@ -39,17 +39,29 @@ pub fn read_line(prompt: &str) -> Option<String> {
 
 pub fn is_quit(line: &str) -> bool {
     let l = line.trim();
-    l.eq_ignore_ascii_case("keluar")
+    l.eq_ignore_ascii_case(i18n::msg().help_quit)
+        || l.eq_ignore_ascii_case("keluar")
         || l.eq_ignore_ascii_case("q")
         || l.eq_ignore_ascii_case("quit")
         || l.eq_ignore_ascii_case("exit")
 }
 
 pub fn parse_side(s: &str) -> Option<Side> {
-    match s.to_lowercase().as_str() {
-        "ki" | "kiri" | "left" | "l" => Some(Side::Left),
-        "ka" | "kanan" | "right" | "r" => Some(Side::Right),
-        _ => None,
+    let messages = i18n::msg();
+    if s.eq_ignore_ascii_case(messages.side_left)
+        || ["ki", "kiri", "left", "l"]
+            .iter()
+            .any(|alias| s.eq_ignore_ascii_case(alias))
+    {
+        Some(Side::Left)
+    } else if s.eq_ignore_ascii_case(messages.side_right)
+        || ["ka", "kanan", "right", "r"]
+            .iter()
+            .any(|alias| s.eq_ignore_ascii_case(alias))
+    {
+        Some(Side::Right)
+    } else {
+        None
     }
 }
 
@@ -73,7 +85,7 @@ pub fn parse_tiles(line: &str) -> Result<Vec<Tile>, String> {
                     tiles.push(tile);
                     i += 2;
                 }
-                _ => return Err(format!("'{}': batu tidak lengkap, contoh 3-4", tok)),
+                _ => return Err(i18n::fill(i18n::msg().err_incomplete_tile, &[tok])),
             }
         } else {
             let tile = tok
@@ -90,9 +102,12 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     let tokens: Vec<&str> = line.split_whitespace().collect();
     let first = match tokens.first() {
         Some(f) => *f,
-        None => return Err("ketik batu (contoh 3-4) atau 'bantu'".to_string()),
+        None => return Err(i18n::msg().err_enter_tile_or_help.to_string()),
     };
     let lower = first.to_lowercase();
+    if lower == i18n::msg().help_quit.to_lowercase() {
+        return Ok(Command::Quit);
+    }
     match lower.as_str() {
         "keluar" | "q" | "quit" | "exit" => Ok(Command::Quit),
         "bantu" | "?" | "help" => Ok(Command::Help),
@@ -108,7 +123,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                     return if n <= 6 {
                         Ok(Command::UnseenNumber(n))
                     } else {
-                        Err("angka harus 0 sampai 6".to_string())
+                        Err(i18n::msg().err_number_range.to_string())
                     };
                 }
             }
@@ -122,10 +137,10 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                 };
             let side = match rest.first() {
                 None => None,
-                Some(s) => Some(parse_side(s).ok_or("sisi harus ki atau ka")?),
+                Some(s) => Some(parse_side(s).ok_or(i18n::msg().err_side)?),
             };
             if rest.len() > 1 {
-                return Err("terlalu banyak kata, contoh: 3-4 ki".to_string());
+                return Err(i18n::msg().err_too_many_words.to_string());
             }
             Ok(Command::Play(tile, side))
         }
@@ -134,7 +149,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
 
 pub fn ask_variant() -> Option<Variant> {
     loop {
-        let line = read_line("Aturan? biasa atau spilang> ")?;
+        let line = read_line(i18n::msg().prompt_variant)?;
         if line.is_empty() {
             continue;
         }
@@ -150,7 +165,7 @@ pub fn ask_variant() -> Option<Variant> {
 
 pub fn ask_mode() -> Option<Mode> {
     loop {
-        let line = read_line("Mode? duo atau solo> ")?;
+        let line = read_line(i18n::msg().prompt_mode)?;
         if line.is_empty() {
             continue;
         }
@@ -215,12 +230,14 @@ pub fn ask_side(tile: Tile) -> Option<Side> {
         if line.is_empty() {
             continue;
         }
-        if line.eq_ignore_ascii_case("batal") || line.eq_ignore_ascii_case("cancel") {
+        if line.eq_ignore_ascii_case(i18n::msg().prompt_cancel)
+            || line.eq_ignore_ascii_case("cancel")
+        {
             return None;
         }
         match parse_side(&line) {
             Some(s) => return Some(s),
-            None => error("ketik ki atau ka / type left or right"),
+            None => error(i18n::msg().side_hint),
         }
     }
 }
@@ -234,7 +251,7 @@ pub fn ask_yes_no(prompt: &str) -> bool {
         match line.to_lowercase().as_str() {
             "y" | "ya" | "yes" => return true,
             "n" | "t" | "tidak" | "no" => return false,
-            _ => error("ketik y atau n"),
+            _ => error(i18n::msg().prompt_yes_no),
         }
     }
 }

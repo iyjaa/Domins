@@ -47,12 +47,15 @@ impl Move {
         match self.action {
             Action::Play(tile, side) => {
                 let side_name = match side {
-                    Side::Left => "kiri",
-                    Side::Right => "kanan",
+                    Side::Left => crate::i18n::msg().side_left,
+                    Side::Right => crate::i18n::msg().side_right,
                 };
-                format!("{} mengeluarkan {} ({})", who, tile, side_name)
+                crate::i18n::fill(
+                    crate::i18n::msg().move_played,
+                    &[who, &tile.to_string(), side_name],
+                )
             }
-            Action::Pass => format!("{} pass", who),
+            Action::Pass => crate::i18n::fill(crate::i18n::msg().move_passed, &[who]),
         }
     }
 
@@ -89,7 +92,7 @@ mod tests {
     #[test]
     fn formats_pass_move() {
         let m = Move::pass(p(2));
-        assert_eq!(m.to_string(), "P3 pass");
+        assert_eq!(m.to_string(), "P3 melewati giliran");
     }
 
     #[test]
@@ -102,7 +105,7 @@ mod tests {
     #[test]
     fn player_label_depends_on_mode() {
         let m = Move::pass(p(2));
-        assert_eq!(m.describe(Mode::Duo), "P3 (teman) pass");
-        assert_eq!(m.describe(Mode::Solo), "P3 pass");
+        assert_eq!(m.describe(Mode::Duo), "P3 (teman) melewati giliran");
+        assert_eq!(m.describe(Mode::Solo), "P3 melewati giliran");
     }
 }

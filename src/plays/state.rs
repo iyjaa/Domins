@@ -20,11 +20,17 @@ pub struct GameState {
 impl GameState {
     pub fn new(hand: &[Tile], first: Player) -> Result<GameState, String> {
         if hand.len() != HAND_SIZE {
-            return Err(format!("harus tepat {} batu", HAND_SIZE));
+            return Err(crate::i18n::fill(
+                crate::i18n::msg().err_wrong_hand_size,
+                &[&HAND_SIZE.to_string()],
+            ));
         }
         for (i, tile) in hand.iter().enumerate() {
             if hand[..i].contains(tile) {
-                return Err(format!("batu {} dobel", tile));
+                return Err(crate::i18n::fill(
+                    crate::i18n::msg().err_duplicate_tile,
+                    &[&tile.to_string()],
+                ));
             }
         }
         Ok(GameState {
@@ -113,29 +119,50 @@ impl GameState {
     /// If invalid, returns a short message and leaves the state unchanged.
     pub fn apply(&mut self, action: Action) -> Result<Move, String> {
         if self.is_over() {
-            return Err("ronde sudah selesai".to_string());
+            return Err(crate::i18n::msg().err_game_over.to_string());
         }
         let player = self.current_player();
 
         match action {
             Action::Pass => {
                 if player == Player::ME && !self.legal_moves(&self.my_hand()).is_empty() {
-                    return Err("kamu masih punya batu yang bisa dikeluarkan".to_string());
+                    return Err(crate::i18n::msg().err_pass_with_legal_move.to_string());
                 }
             }
             Action::Play(tile, side) => {
                 if self.is_played(tile) {
-                    return Err(format!("{} sudah keluar", tile));
+                    return Err(crate::i18n::fill(
+                        crate::i18n::msg().err_tile_played,
+                        &[&tile.to_string()],
+                    ));
                 }
                 let in_my_hand = self.initial_hand.contains(&tile);
                 if player == Player::ME && !in_my_hand {
-                    return Err(format!("kamu tidak punya {}", tile));
+                    return Err(crate::i18n::fill(
+                        crate::i18n::msg().err_tile_not_in_hand,
+                        &[&tile.to_string()],
+                    ));
                 }
                 if player != Player::ME && in_my_hand {
-                    return Err(format!("{} ada di tanganmu", tile));
+                    return Err(crate::i18n::fill(
+                        crate::i18n::msg().err_tile_in_hand,
+                        &[&tile.to_string()],
+                    ));
                 }
                 if self.board.is_empty() && !self.rule.allows(tile) {
-                    return Err(self.rule.describe());
+                    let message = match self.rule {
+                        OpeningRule::MustPlay(required_tile) => crate::i18n::fill(
+                            crate::i18n::msg().err_opening_tile_required,
+                            &[&required_tile.to_string()],
+                        ),
+                        OpeningRule::MustPlayDouble => {
+                            crate::i18n::msg().err_opening_rule_double.to_string()
+                        }
+                        OpeningRule::Free => {
+                            crate::i18n::msg().err_invalid_opening_rule.to_string()
+                        }
+                    };
+                    return Err(message);
                 }
                 // If the tile does not fit, the board remains unchanged.
                 self.board.place(tile, side).map_err(|e| e.to_string())?;
