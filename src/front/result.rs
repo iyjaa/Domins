@@ -1,7 +1,7 @@
-use crate::input::{ask_yes_no, is_quit, parse_tiles, read_line};
-use crate::display::show_unseen;
 use crate::color::{bold, cyan, error, green, red, yellow};
+use crate::display::show_unseen;
 use crate::endgame::{self, Verdict};
+use crate::input::{ask_yes_no, is_quit, parse_tiles, read_line};
 use crate::knowledge::Knowledge;
 use crate::mode::{Finish, Mode};
 use crate::player::Player;

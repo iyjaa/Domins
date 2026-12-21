@@ -1,7 +1,7 @@
-use crate::front::POLICY;
-use crate::color::{bold, chance_style, cyan, error, green, paint, yellow};
 use crate::board::Side;
+use crate::color::{bold, chance_style, cyan, error, green, paint, yellow};
 use crate::engine::{Advice, Engine};
+use crate::front::POLICY;
 use crate::hand_score;
 use crate::knowledge::Knowledge;
 use crate::live_chance;

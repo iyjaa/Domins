@@ -3,7 +3,7 @@ use crate::mode::Mode;
 use crate::player::Player;
 use crate::rng::Rng;
 use crate::rules::OpeningRule;
-use crate::sim::{play_game, SimConfig};
+use crate::sim::{SimConfig, play_game};
 use crate::tile::Tile;
 
 /// Estimated strength of a hand at the start of a round.
@@ -168,15 +168,17 @@ mod tests {
         );
         let mut duplicate_tiles = sample_hand();
         duplicate_tiles[1] = duplicate_tiles[0];
-        assert!(hand_chance(
-            &duplicate_tiles,
-            Player::ME,
-            Mode::Solo,
-            OpeningRule::Free,
-            10,
-            1
-        )
-        .is_none());
+        assert!(
+            hand_chance(
+                &duplicate_tiles,
+                Player::ME,
+                Mode::Solo,
+                OpeningRule::Free,
+                10,
+                1
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -187,26 +189,30 @@ mod tests {
         hand_with_required_tile[0] = zero_zero; // replace 0-1 with 0-0
         let first_player = Player::all()[1];
         // You hold 0-0 but another player starts: impossible.
-        assert!(hand_chance(
-            &hand_with_required_tile,
-            first_player,
-            Mode::Solo,
-            rule,
-            10,
-            1
-        )
-        .is_none());
+        assert!(
+            hand_chance(
+                &hand_with_required_tile,
+                first_player,
+                Mode::Solo,
+                rule,
+                10,
+                1
+            )
+            .is_none()
+        );
         // You do not hold 0-0 and another player starts: valid.
         assert!(hand_chance(&sample_hand(), first_player, Mode::Solo, rule, 20, 1).is_some());
         // You hold 0-0 and start: valid.
-        assert!(hand_chance(
-            &hand_with_required_tile,
-            Player::ME,
-            Mode::Solo,
-            rule,
-            20,
-            1
-        )
-        .is_some());
+        assert!(
+            hand_chance(
+                &hand_with_required_tile,
+                Player::ME,
+                Mode::Solo,
+                rule,
+                20,
+                1
+            )
+            .is_some()
+        );
     }
 }

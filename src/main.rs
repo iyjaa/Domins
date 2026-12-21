@@ -1,39 +1,78 @@
-use domins::player::Player;
-use domins::front::input::{ask_mode, ask_variant};
-use domins::front::round::{play_round, setup_round};
-use domins::front::simulation::run_sim;
+use clap::Parser;
+use domins::cli::{Cli, Commands};
 use domins::front::color::{bold, cyan};
+use domins::front::round::{play_round, setup_round};
+use domins::front::simulation::run_sim_config;
+use domins::i18n;
+use domins::mode::Mode;
+use domins::player::Player;
+use domins::rng::time_seed;
+use domins::rules::Variant;
+use domins::sim::SimConfig;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(|s| s.as_str()) == Some("sim") {
-        run_sim(&args[1..]);
-        return;
-    }
-    println!(
-        "{}",
-        bold("Domins - bantuan main gaple. Ketik 'bantu' kapan saja.")
-    );
-    let mode = match ask_mode() {
-        Some(m) => m,
-        None => return,
-    };
-    let variant = match ask_variant() {
-        Some(v) => v,
-        None => return,
-    };
-    println!("{}", cyan(&format!("Mode: {}, aturan: {}", mode, variant)));
+    let cli = Cli::parse();
 
-    let mut round = 1u32;
-    let mut last_winners: Vec<Player> = Vec::new();
-    while let Some(state) = setup_round(mode, variant, round, &last_winners) {
-        match play_round(state, mode) {
-            Some(winners) => {
-                last_winners = winners;
-                round += 1;
+    match cli.command {
+        Commands::Play {
+            lang,
+            solo,
+            mode,
+            first,
+        } => {
+            i18n::set_lang(lang);
+            let m = i18n::msg();
+
+            let game_mode = if solo { Mode::Solo } else { Mode::Duo };
+            let variant: Variant = mode.into();
+
+            println!("{}", bold(m.welcome));
+            println!(
+                "{}",
+                cyan(&format!(
+                    "{}: {}, {}: {}",
+                    m.mode_label, game_mode, m.variant_label, variant
+                ))
+            );
+
+            let mut round = 1u32;
+            let mut last_winners: Vec<Player> = Vec::new();
+
+            while let Some(state) =
+                setup_round(game_mode, variant, round, &last_winners, first)
+            {
+                match play_round(state, game_mode) {
+                    Some(winners) => {
+                        last_winners = winners;
+                        round += 1;
+                    }
+                    None => break,
+                }
             }
-            None => break,
+
+            println!("{}", m.goodbye);
+        }
+
+        Commands::Sim {
+            lang,
+            mode,
+            games,
+            worlds,
+            engine_policy,
+            opponent_policy,
+            rule,
+        } => {
+            i18n::set_lang(lang);
+            let cfg = SimConfig {
+                rule,
+                games,
+                mode,
+                worlds,
+                engine_policy,
+                opponent_policy,
+                seed: time_seed(),
+            };
+            run_sim_config(cfg);
         }
     }
-    println!("Sampai jumpa.");
 }

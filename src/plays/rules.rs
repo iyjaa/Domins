@@ -107,7 +107,7 @@ impl FromStr for Variant {
         match s.trim().to_lowercase().as_str() {
             "biasa" | "b" => Ok(Variant::Standard),
             "spilang" | "s" => Ok(Variant::Spilang),
-            _ => Err("aturan harus biasa atau spilang".to_string()),
+            _ => Err(crate::i18n::msg().err_variant.to_string()),
         }
     }
 }

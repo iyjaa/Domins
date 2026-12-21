@@ -100,7 +100,7 @@ impl FromStr for Mode {
         match s.trim().to_lowercase().as_str() {
             "duo" | "d" => Ok(Mode::Duo),
             "solo" | "s" => Ok(Mode::Solo),
-            _ => Err("mode harus duo atau solo".to_string()),
+            _ => Err(crate::i18n::msg().err_mode.to_string()),
         }
     }
 }

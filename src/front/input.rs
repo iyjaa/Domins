@@ -1,5 +1,6 @@
-use crate::color::{bold, error};
 use crate::board::Side;
+use crate::color::{bold, error};
+use crate::i18n::{self, fill};
 use crate::mode::Mode;
 use crate::player::Player;
 use crate::rules::Variant;
@@ -37,13 +38,17 @@ pub fn read_line(prompt: &str) -> Option<String> {
 }
 
 pub fn is_quit(line: &str) -> bool {
-    line.eq_ignore_ascii_case("keluar") || line.eq_ignore_ascii_case("q")
+    let l = line.trim();
+    l.eq_ignore_ascii_case("keluar")
+        || l.eq_ignore_ascii_case("q")
+        || l.eq_ignore_ascii_case("quit")
+        || l.eq_ignore_ascii_case("exit")
 }
 
 pub fn parse_side(s: &str) -> Option<Side> {
     match s.to_lowercase().as_str() {
-        "ki" | "kiri" => Some(Side::Left),
-        "ka" | "kanan" => Some(Side::Right),
+        "ki" | "kiri" | "left" | "l" => Some(Side::Left),
+        "ka" | "kanan" | "right" | "r" => Some(Side::Right),
         _ => None,
     }
 }
@@ -89,13 +94,13 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     };
     let lower = first.to_lowercase();
     match lower.as_str() {
-        "keluar" | "q" => Ok(Command::Quit),
+        "keluar" | "q" | "quit" | "exit" => Ok(Command::Quit),
         "bantu" | "?" | "help" => Ok(Command::Help),
-        "status" | "s" => Ok(Command::Status),
+        "status" | "s" | "st" => Ok(Command::Status),
         "undo" | "u" => Ok(Command::Undo),
         "pass" | "p" => Ok(Command::Pass),
-        "rekomendasi" | "r" => Ok(Command::Recommend),
-        "belum" | "b" => Ok(Command::Unseen),
+        "rekomendasi" | "r" | "recommend" | "rec" => Ok(Command::Recommend),
+        "belum" | "b" | "unseen" => Ok(Command::Unseen),
         _ => {
             // "3b" = any unplayed tile containing 3.
             if let Some(digits) = lower.strip_suffix('b') {
@@ -161,7 +166,7 @@ pub fn ask_mode() -> Option<Mode> {
 
 pub fn ask_hand() -> Option<Vec<Tile>> {
     loop {
-        let line = read_line("Batumu (7 batu, contoh 66 63)> ")?;
+        let line = read_line(i18n::msg().prompt_hand)?;
         if line.is_empty() {
             continue;
         }
@@ -185,8 +190,8 @@ pub fn ask_hand() -> Option<Vec<Tile>> {
 
 pub fn ask_first(mode: Mode) -> Option<Player> {
     let prompt = match mode {
-        Mode::Duo => "Siapa jalan pertama? 1=kamu, 2, 3=teman, 4> ",
-        Mode::Solo => "Siapa jalan pertama? 1=kamu, 2, 3, 4> ",
+        Mode::Duo => i18n::msg().prompt_first_duo,
+        Mode::Solo => i18n::msg().prompt_first_solo,
     };
     loop {
         let line = read_line(prompt)?;
@@ -205,16 +210,17 @@ pub fn ask_first(mode: Mode) -> Option<Player> {
 
 pub fn ask_side(tile: Tile) -> Option<Side> {
     loop {
-        let line = read_line(&format!("{} bisa di dua sisi. Sisi? (ki/ka/batal)> ", tile))?;
+        let prompt = fill(i18n::msg().prompt_side, &[&tile.to_string()]);
+        let line = read_line(&prompt)?;
         if line.is_empty() {
             continue;
         }
-        if line.eq_ignore_ascii_case("batal") {
+        if line.eq_ignore_ascii_case("batal") || line.eq_ignore_ascii_case("cancel") {
             return None;
         }
         match parse_side(&line) {
             Some(s) => return Some(s),
-            None => error("ketik ki atau ka"),
+            None => error("ketik ki atau ka / type left or right"),
         }
     }
 }
@@ -226,8 +232,8 @@ pub fn ask_yes_no(prompt: &str) -> bool {
             None => return false,
         };
         match line.to_lowercase().as_str() {
-            "y" | "ya" => return true,
-            "n" | "t" | "tidak" => return false,
+            "y" | "ya" | "yes" => return true,
+            "n" | "t" | "tidak" | "no" => return false,
             _ => error("ketik y atau n"),
         }
     }

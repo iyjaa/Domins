@@ -54,8 +54,8 @@ impl FromStr for Player {
         let n: u8 = s
             .trim()
             .parse()
-            .map_err(|_| "nomor pemain harus 1 sampai 4".to_string())?;
-        Player::new(n).ok_or_else(|| "nomor pemain harus 1 sampai 4".to_string())
+            .map_err(|_| crate::i18n::msg().err_player_num.to_string())?;
+        Player::new(n).ok_or_else(|| crate::i18n::msg().err_player_num.to_string())
     }
 }
 

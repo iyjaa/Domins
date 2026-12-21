@@ -37,11 +37,11 @@ pub fn chance_style(value: f64, error: f64, mode: Mode) -> &'static str {
         Mode::Solo => 0.25,
     };
     if value > baseline + 2.0 * error {
-        "1;32" 
+        "1;32"
     } else if value < baseline - 2.0 * error {
-        "1;31" 
+        "1;31"
     } else {
-        "1;33" 
+        "1;33"
     }
 }
 

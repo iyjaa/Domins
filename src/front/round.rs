@@ -1,16 +1,17 @@
-use crate::front::POLICY;
-use crate::result::show_result;
-use crate::input::{Command, ask_first, ask_hand, ask_side, ask_yes_no, parse_command, read_line};
+use crate::board::Side;
+use crate::color::{error, green, yellow};
 use crate::display::{
     print_help, report, show_board, show_chance, show_hand_chance, show_my_turn_hint, show_status,
     show_unseen, show_unseen_number,
 };
-use crate::color::{error, green, yellow};
-use crate::board::Side;
 use crate::engine::{Advice, Budget, Engine};
+use crate::front::POLICY;
+use crate::i18n::{self, fill};
+use crate::input::{Command, ask_first, ask_hand, ask_side, ask_yes_no, parse_command, read_line};
 use crate::mode::Mode;
 use crate::moves::Action;
 use crate::player::Player;
+use crate::result::show_result;
 use crate::rng::time_seed;
 use crate::rules::{OpeningRule, Variant};
 use crate::state::GameState;
@@ -30,37 +31,41 @@ pub fn setup_round(
     variant: Variant,
     round: u32,
     last_winners: &[Player],
+    first_arg: Option<Player>,
 ) -> Option<GameState> {
+    let m = i18n::msg();
     let rule = variant.opening_rule(round);
+
     if matches!(rule, OpeningRule::Free) {
-        println!("{}", yellow(&format!("Ronde {}", round)));
+        println!("{}", yellow(&format!("{} {}", m.round_title, round)));
     } else {
         println!(
             "{}",
-            yellow(&format!("Ronde {}: {}", round, rule.describe()))
+            yellow(&format!("{} {}: {}", m.round_title, round, rule.describe()))
         );
     }
+
     let hand = ask_hand()?;
+
     let first = match rule {
         OpeningRule::MustPlay(t) if hand.contains(&t) => {
-            println!(
-                "{}",
-                yellow(&format!("Kamu memegang {}, jadi kamu jalan pertama.", t))
-            );
+            println!("{}", yellow(&fill(m.holding_opener, &[&t.to_string()])));
             Player::ME
         }
         _ => {
             if matches!(rule, OpeningRule::MustPlayDouble) && !last_winners.is_empty() {
                 let names: Vec<String> = last_winners.iter().map(|&p| mode.label(p)).collect();
-                println!(
-                    "{}",
-                    yellow(&format!("Pemenang round lalu: {}", names.join(" & ")))
-                );
+                println!("{}", yellow(&fill(m.last_winners, &[&names.join(" & ")])));
             }
-            ask_first(mode)?
+            match first_arg {
+                Some(p) => p,
+                None => ask_first(mode)?,
+            }
         }
     };
+
     show_hand_chance(&hand, first, mode, rule);
+
     match GameState::new(&hand, first) {
         Ok(state) => Some(state.with_rule(rule)),
         Err(e) => {
@@ -77,7 +82,7 @@ pub fn handle_play(state: &mut GameState, tile: Tile, side: Option<Side>, mode: 
         (None, 2) => match ask_side(tile) {
             Some(s) => s,
             None => {
-                println!("{}", yellow("Dibatalkan."));
+                println!("{}", yellow(&format!("{}.", i18n::msg().cancelled)));
                 return;
             }
         },
@@ -97,9 +102,9 @@ pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
 
     loop {
         if state.is_over() {
-            println!("{}", green("Ronde selesai."));
+            println!("{}", green(i18n::msg().round_finished));
             let winners = show_result(&state, mode);
-            return if ask_yes_no("Ronde baru? (y/n)> ") {
+            return if ask_yes_no(i18n::msg().ask_new_round) {
                 Some(winners)
             } else {
                 None
@@ -112,7 +117,8 @@ pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
             hinted_at = Some(state.history().len());
         }
 
-        let line = match read_line(&format!("Giliran {}> ", mode.label(player))) {
+        let prompt = fill(i18n::msg().prompt_turn, &[&mode.label(player)]);
+        let line = match read_line(&prompt) {
             Some(l) => l,
             None => break None,
         };
