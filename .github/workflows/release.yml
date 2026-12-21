@@ -31,7 +31,7 @@ jobs:
           - os: macos
             arch: aarch64
             target: aarch64-apple-darwin
-            runner: macos-15-arm64
+            runner: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
