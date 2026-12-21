@@ -19,7 +19,7 @@ detect_asset() {
         *) fail "unsupported architecture: $arch" ;;
     esac
 
-    # --- Termux dulu, karena uname -s di Termux = "Linux" ---
+    # Termux dulu, karena uname -s di Termux = "Linux"
     if [ -n "${TERMUX_VERSION:-}" ] || [ -d "/data/data/com.termux" ]; then
         [ "$arch" = "aarch64" ] || fail "Termux: only aarch64 is supported currently"
         platform="termux"
@@ -29,14 +29,19 @@ detect_asset() {
 
     case "$os" in
         Linux)
-            # Alpine = musl
             if [ -f /etc/alpine-release ]; then
                 platform="alpine"
             else
                 platform="linux"
             fi
             ;;
-        Darwin) platform="macos" ;;
+        Darwin)
+            if [ "$arch" = "aarch64" ]; then
+                printf 'install.sh: warning: macOS Apple Silicon belum didukung native, memakai binary Intel via Rosetta\n' >&2
+                arch="x86_64"
+            fi
+            platform="macos"
+            ;;
         *) fail "unsupported operating system: $os" ;;
     esac
 
