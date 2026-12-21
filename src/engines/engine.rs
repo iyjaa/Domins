@@ -13,7 +13,7 @@ const MAX_STEPS: usize = 200;
 
 type Hands = [Vec<Tile>; 4];
 
-/// Batas kerja engine: berhenti saat waktu habis atau dunia cukup.
+/// Engine work limits: stop when time expires or enough worlds are sampled.
 #[derive(Clone, Copy, Debug)]
 pub struct Budget {
     pub time: Duration,
@@ -33,17 +33,17 @@ impl Default for Budget {
 pub struct Scored {
     pub tile: Tile,
     pub side: Side,
-    /// Perkiraan peluang menang, 0.0 sampai 1.0.
+    /// Estimated win chance, from 0.0 to 1.0.
     pub score: f64,
 }
 
 #[derive(Clone, Debug)]
 pub enum Advice {
-    /// Tidak ada langkah legal.
+    /// No legal moves are available.
     MustPass,
-    /// Hanya satu langkah, perhitungan dilewati.
+    /// Only one move is available, so evaluation is skipped.
     OnlyMove(Tile, Side),
-    /// Dua langkah atau lebih, diurutkan dari skor tertinggi.
+    /// Two or more moves, ordered from highest to lowest score.
     Ranked { options: Vec<Scored>, worlds: usize },
 }
 
@@ -64,7 +64,7 @@ impl Engine {
         }
     }
 
-    /// Cara engine membayangkan permainan pemain lain di simulasi.
+    /// How the engine models other players during simulations.
     pub fn with_policy(mut self, policy: Policy) -> Engine {
         self.policy = policy;
         self
@@ -96,7 +96,7 @@ impl Engine {
                 Some(h) => h,
                 None => break,
             };
-            // Semua langkah diuji di dunia yang sama supaya perbandingannya adil.
+            // Evaluate all moves in the same worlds for a fair comparison.
             for (i, &mv) in moves.iter().enumerate() {
                 totals[i] += rollout(
                     self.mode,
@@ -137,14 +137,15 @@ impl Engine {
     }
 }
 
-/// Mengacak satu "dunia": membagikan batu yang belum terlihat ke tiga pemain lain
-/// sesuai sisa batu dan petunjuk dari pass. Ini pendekatan, bukan acak yang
-/// sempurna merata, tapi cukup untuk membandingkan langkah.
+/// Samples one "world": distributes unseen tiles to the other three players
+/// based on their remaining tile counts and pass information. This is an
+/// approximation rather than a perfectly uniform sample, but is sufficient
+/// for comparing moves.
 pub(crate) fn sample_world(state: &GameState, k: &Knowledge, rng: &mut Rng) -> Option<Hands> {
     for _ in 0..MAX_SAMPLE_TRIES {
         let mut tiles: Vec<Tile> = k.unseen().to_vec();
         rng.shuffle(&mut tiles);
-        // Batu yang pemiliknya paling terbatas dibagikan lebih dulu.
+        // Assign tiles with the fewest possible owners first.
         tiles.sort_by_key(|&t| Player::all().iter().filter(|&&p| k.can_hold(p, t)).count());
 
         let mut hands: Hands = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
@@ -164,7 +165,7 @@ pub(crate) fn sample_world(state: &GameState, k: &Knowledge, rng: &mut Rng) -> O
                 ok = false;
                 break;
             }
-            // Pilih pemain dengan peluang sebanding sisa tempatnya.
+            // Choose a player with probability proportional to their remaining capacity.
             let mut r = rng.below(total);
             for p in Player::all() {
                 let room = free[p.index()];
@@ -202,8 +203,8 @@ fn blocked(hands: &Hands) -> Finish {
     Finish::Blocked { pips }
 }
 
-/// Memainkan satu ronde sampai selesai, diawali langkah `first` olehmu.
-/// Semua pemain (termasuk kamu setelahnya) bermain dengan `policy`.
+/// Plays one round to completion, starting with your `first` move.
+/// All players (including you afterward) use `policy`.
 fn rollout(
     mode: Mode,
     policy: Policy,
@@ -221,7 +222,7 @@ fn rollout(
     let mut pips = start_pips;
 
     if board.place(first.0, first.1).is_err() || !remove_tile(&mut hands[me.index()], first.0) {
-        return 0.0; // seharusnya tidak terjadi
+        return 0.0; // Should not happen.
     }
     bot::note_played(&mut count, &mut pips, first.0);
     if hands[me.index()].is_empty() {
@@ -253,7 +254,7 @@ fn rollout(
                 passes = 0;
                 if board.place(tile, side).is_err() || !remove_tile(&mut hands[turn.index()], tile)
                 {
-                    return 0.0; // seharusnya tidak terjadi
+                    return 0.0; // Should not happen.
                 }
                 bot::note_played(&mut count, &mut pips, tile);
                 if hands[turn.index()].is_empty() {
@@ -279,7 +280,7 @@ mod tests {
         Player::all()[n as usize]
     }
 
-    fn tangan() -> Vec<Tile> {
+    fn sample_hand() -> Vec<Tile> {
         vec![
             t(0, 1),
             t(1, 1),
@@ -291,14 +292,14 @@ mod tests {
         ]
     }
 
-    fn kecil() -> Budget {
+    fn small_budget() -> Budget {
         Budget {
             time: Duration::from_secs(10),
             max_worlds: 50,
         }
     }
 
-    /// Rollout dengan bot biasa dan catatan batu keluar kosong.
+    /// Rollout with a regular bot and an empty played-tile summary.
     fn main_rollout(
         mode: Mode,
         b: Board,
@@ -310,9 +311,9 @@ mod tests {
     }
 
     #[test]
-    fn giliran_pertama_semua_batu_diperingkat() {
-        let g = GameState::new(&tangan(), Player::ME).unwrap();
-        let mut e = Engine::new(Mode::Duo, kecil(), 7);
+    fn ranks_all_tiles_on_first_turn() {
+        let g = GameState::new(&sample_hand(), Player::ME).unwrap();
+        let mut e = Engine::new(Mode::Duo, small_budget(), 7);
         match e.advise(&g).unwrap() {
             Advice::Ranked { options, worlds } => {
                 assert_eq!(options.len(), 7);
@@ -329,19 +330,19 @@ mod tests {
     }
 
     #[test]
-    fn bot_sadar_kunci_juga_menghasilkan_saran() {
-        let g = GameState::new(&tangan(), Player::ME).unwrap();
-        let mut e = Engine::new(Mode::Solo, kecil(), 5).with_policy(Policy::LockAware);
+    fn lock_aware_bot_also_provides_advice() {
+        let g = GameState::new(&sample_hand(), Player::ME).unwrap();
+        let mut e = Engine::new(Mode::Solo, small_budget(), 5).with_policy(Policy::LockAware);
         assert!(matches!(e.advise(&g).unwrap(), Advice::Ranked { .. }));
     }
 
     #[test]
-    fn satu_langkah_dilewati() {
-        let mut g = GameState::new(&tangan(), p(1)).unwrap();
-        g.apply(Action::Play(t(0, 0), Side::Left)).unwrap(); // P1, ujung 0 | 0
-        g.apply(Action::Pass).unwrap(); // P2
-        g.apply(Action::Pass).unwrap(); // P3
-        let mut e = Engine::new(Mode::Solo, kecil(), 1);
+    fn skips_evaluation_for_single_move() {
+        let mut g = GameState::new(&sample_hand(), p(1)).unwrap();
+        g.apply(Action::Play(t(0, 0), Side::Left)).unwrap(); // P1, ends: 0 | 0.
+        g.apply(Action::Pass).unwrap(); // P2.
+        g.apply(Action::Pass).unwrap(); // P3.
+        let mut e = Engine::new(Mode::Solo, small_budget(), 1);
         match e.advise(&g).unwrap() {
             Advice::OnlyMove(tile, side) => {
                 assert_eq!(tile, t(0, 1));
@@ -352,7 +353,7 @@ mod tests {
     }
 
     #[test]
-    fn tidak_ada_langkah_harus_pass() {
+    fn must_pass_when_no_moves_are_available() {
         let hand = vec![
             t(0, 0),
             t(0, 1),
@@ -363,25 +364,25 @@ mod tests {
             t(1, 2),
         ];
         let mut g = GameState::new(&hand, p(1)).unwrap();
-        g.apply(Action::Play(t(5, 5), Side::Left)).unwrap(); // ujung 5 | 5
+        g.apply(Action::Play(t(5, 5), Side::Left)).unwrap(); // Ends: 5 | 5.
         g.apply(Action::Pass).unwrap();
         g.apply(Action::Pass).unwrap();
-        let mut e = Engine::new(Mode::Duo, kecil(), 1);
+        let mut e = Engine::new(Mode::Duo, small_budget(), 1);
         assert!(matches!(e.advise(&g).unwrap(), Advice::MustPass));
     }
 
     #[test]
-    fn bukan_giliranmu_ditolak() {
-        let g = GameState::new(&tangan(), p(1)).unwrap();
-        let mut e = Engine::new(Mode::Duo, kecil(), 1);
+    fn rejects_advice_out_of_turn() {
+        let g = GameState::new(&sample_hand(), p(1)).unwrap();
+        let mut e = Engine::new(Mode::Duo, small_budget(), 1);
         assert!(e.advise(&g).is_err());
     }
 
     #[test]
-    fn dunia_acak_menghormati_pass() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn sampled_world_respects_passes() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
-        g.apply(Action::Pass).unwrap(); // P1 pass, tidak punya angka 6
+        g.apply(Action::Pass).unwrap(); // P1 passes; has no 6.
         let k = Knowledge::from_state(&g);
         let mut rng = Rng::new(3);
         for _ in 0..20 {
@@ -395,9 +396,9 @@ mod tests {
     }
 
     #[test]
-    fn menghabiskan_batu_langsung_menang() {
+    fn playing_last_tile_wins_immediately() {
         let mut b = Board::new();
-        b.place(t(3, 6), Side::Left).unwrap(); // ujung 3 | 6
+        b.place(t(3, 6), Side::Left).unwrap(); // Ends: 3 | 6.
         let hands: Hands = [vec![t(3, 5)], vec![], vec![], vec![]];
         let mut rng = Rng::new(1);
         assert_eq!(
@@ -411,11 +412,11 @@ mod tests {
     }
 
     #[test]
-    fn mode_mengubah_penilaian() {
+    fn mode_changes_scoring() {
         let mut b = Board::new();
-        b.place(t(3, 6), Side::Left).unwrap(); // ujung 3 | 6
-        // Setelah kamu pasang 3-5, ujung jadi 5 | 6.
-        // P1 pass, lalu temanmu (P2) menghabiskan 5-5.
+        b.place(t(3, 6), Side::Left).unwrap(); // Ends: 3 | 6.
+        // After you play 3-5, the ends become 5 | 6.
+        // P1 passes, then your partner (P2) plays their last tile, 5-5.
         let hands: Hands = [
             vec![t(3, 5), t(0, 0)],
             vec![t(1, 1)],

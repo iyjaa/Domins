@@ -51,7 +51,7 @@ pub fn show_board(state: &GameState) {
     show_summary(state);
 }
 
-/// Peluang menangmu dari keadaan sekarang, dihitung ulang setiap ada batu keluar.
+/// Your win chance from the current state, recalculated whenever a tile is played.
 pub fn show_chance(state: &GameState, mode: Mode) {
     if state.is_over() {
         return;
@@ -69,7 +69,7 @@ pub fn show_chance(state: &GameState, mode: Mode) {
     }
 }
 
-/// Jumlah batu yang belum terlihat untuk tiap angka, selalu tampil.
+/// Number of unseen tiles for each number, always displayed.
 pub fn show_summary(state: &GameState) {
     let k = Knowledge::from_state(state);
     let parts: Vec<String> = (0..=6u8)
@@ -78,7 +78,7 @@ pub fn show_summary(state: &GameState) {
     println!("{}", cyan(&format!("Sisa per angka: {}", parts.join(" "))));
 }
 
-/// Perintah "3b": batu angka 3 apa saja yang belum keluar.
+/// The "3b" command: any unplayed tile containing 3.
 pub fn show_unseen_number(state: &GameState, n: u8) {
     let k = Knowledge::from_state(state);
     let tiles = k.unseen_with(n);
@@ -148,7 +148,7 @@ pub fn show_unseen(state: &GameState) {
     }
 }
 
-/// Perkiraan peluang menang dari batu yang didapat.
+/// Estimated win chance from the dealt hand.
 pub fn show_hand_chance(hand: &[Tile], first: Player, mode: Mode, rule: OpeningRule) {
     match hand_score::hand_chance(hand, first, mode, rule, 2000, time_seed()) {
         Some(s) => {
@@ -175,7 +175,7 @@ pub fn show_hand_chance(hand: &[Tile], first: Player, mode: Mode, rule: OpeningR
     }
 }
 
-/// Petunjuk di giliranmu. Mengembalikan saran supaya 'r' bisa memakainya.
+/// Hint for your turn. Returns advice so 'r' can apply it.
 pub fn show_my_turn_hint(state: &GameState, engine: &mut Engine) -> Option<Advice> {
     let advice = match engine.advise(state) {
         Ok(a) => a,
@@ -235,7 +235,7 @@ pub fn report(result: Result<Move, String>, state: &GameState, mode: Mode) {
         Ok(m) => {
             println!("{}", green(&format!("OK: {}", m.describe(mode))));
             show_board(state);
-            show_chance(state, mode); // <-- baris baru
+            show_chance(state, mode); // Add a new line.
         }
         Err(e) => error(&e),
     }

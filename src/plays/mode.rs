@@ -8,17 +8,17 @@ pub enum Mode {
     Solo,
 }
 
-/// Cara satu ronde berakhir.
+/// How a round ends.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Finish {
-    /// Seorang pemain menghabiskan batunya.
+    /// A player plays all their tiles.
     Emptied(Player),
-    /// Meja terkunci. Berisi jumlah titik sisa batu tiap pemain.
+    /// The board is blocked. Contains each player's remaining pip total.
     Blocked { pips: [u32; 4] },
 }
 
 impl Mode {
-    /// Apakah `a` dan `b` dianggap satu pihak.
+    /// Whether `a` and `b` are considered teammates.
     pub fn allies(&self, a: Player, b: Player) -> bool {
         match self {
             Mode::Duo => a.same_team(b),
@@ -26,7 +26,7 @@ impl Mode {
         }
     }
 
-    /// Pemenang ronde. Bisa lebih dari satu kalau titik terkecilnya seri.
+    /// Round winners. There may be multiple winners if the lowest pip total is tied.
     pub fn winners(&self, finish: Finish) -> Vec<Player> {
         match finish {
             Finish::Emptied(w) => vec![w],
@@ -40,7 +40,7 @@ impl Mode {
         }
     }
 
-    /// Nilai hasil ronde untuk `me`: 1.0 menang, 0.0 kalah, di antaranya seri.
+    /// Round score for `me`: 1.0 for a win, 0.0 for a loss, and values between for ties.
     pub fn value(&self, me: Player, finish: Finish) -> f64 {
         match finish {
             Finish::Emptied(winner) => {
@@ -51,7 +51,7 @@ impl Mode {
                 }
             }
             Finish::Blocked { pips } => {
-                // Aturan kunci: titik terkecil menang (di duo, timnya ikut menang).
+                // Blocking rule: the lowest pip total wins (in duo, their team wins).
                 let lowest = match pips.iter().min() {
                     Some(&m) => m,
                     None => return 0.5,
@@ -74,7 +74,7 @@ impl Mode {
             }
         }
     }
-    /// Nama pemain untuk ditampilkan. "teman" hanya ada di mode duo.
+    /// Display name for a player. "teman" appears only in duo mode.
     pub fn label(&self, p: Player) -> String {
         match (*self, p.index()) {
             (_, 0) => "P1 (kamu)".to_string(),
@@ -114,7 +114,7 @@ mod tests {
     }
 
     #[test]
-    fn label_duo_dan_solo() {
+    fn duo_and_solo_labels() {
         assert_eq!(Mode::Duo.label(Player::ME), "P1 (kamu)");
         assert_eq!(Mode::Duo.label(p(2)), "P3 (teman)");
         assert_eq!(Mode::Duo.label(p(1)), "P2");
@@ -123,13 +123,13 @@ mod tests {
     }
 
     #[test]
-    fn duo_pasangan_menang_bersama() {
+    fn duo_partners_win_together() {
         assert_eq!(Mode::Duo.value(Player::ME, Finish::Emptied(p(2))), 1.0);
         assert_eq!(Mode::Duo.value(Player::ME, Finish::Emptied(p(1))), 0.0);
     }
 
     #[test]
-    fn solo_hanya_pemenang_sendiri() {
+    fn solo_only_rewards_the_winner() {
         assert_eq!(
             Mode::Solo.value(Player::ME, Finish::Emptied(Player::ME)),
             1.0
@@ -138,30 +138,30 @@ mod tests {
     }
 
     #[test]
-    fn kunci_titik_terkecil_menang() {
+    fn lowest_pip_total_wins_when_blocked() {
         let b = Finish::Blocked {
             pips: [9, 5, 2, 20],
-        }; // P2 terkecil
+        }; // P2 has the fewest pips.
         assert_eq!(Mode::Duo.value(Player::ME, b), 1.0);
         assert_eq!(Mode::Solo.value(Player::ME, b), 0.0);
         let c = Finish::Blocked {
             pips: [10, 5, 12, 20],
-        }; // P1 terkecil
+        }; // P1 has the fewest pips.
         assert_eq!(Mode::Duo.value(Player::ME, c), 0.0);
     }
 
     #[test]
-    fn kunci_seri() {
-        let a = Finish::Blocked { pips: [4, 4, 9, 9] }; // kamu dan P1 sama
+    fn blocked_game_can_end_in_a_tie() {
+        let a = Finish::Blocked { pips: [4, 4, 9, 9] }; // You and P1 tie.
         assert_eq!(Mode::Duo.value(Player::ME, a), 0.5);
         assert_eq!(Mode::Solo.value(Player::ME, a), 0.5);
-        let b = Finish::Blocked { pips: [4, 9, 4, 9] }; // kamu dan temanmu sama
+        let b = Finish::Blocked { pips: [4, 9, 4, 9] }; // You and your partner tie.
         assert_eq!(Mode::Duo.value(Player::ME, b), 1.0);
         assert_eq!(Mode::Solo.value(Player::ME, b), 0.5);
     }
 
     #[test]
-    fn baca_mode_dari_teks() {
+    fn parses_mode_from_text() {
         assert_eq!("duo".parse::<Mode>(), Ok(Mode::Duo));
         assert_eq!(" Solo ".parse::<Mode>(), Ok(Mode::Solo));
         assert!("trio".parse::<Mode>().is_err());

@@ -2,19 +2,19 @@ use crate::tile::Tile;
 use std::fmt;
 use std::str::FromStr;
 
-/// Aturan untuk batu pertama di meja kosong.
+/// Rule for the first tile on an empty board.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum OpeningRule {
-    /// Batu apa pun boleh.
+    /// Any tile is allowed.
     Free,
-    /// Wajib batu ini (ronde pertama: 0-0).
+    /// This specific tile is required (0-0 in the first round).
     MustPlay(Tile),
-    /// Wajib balak. Kalau tidak punya, pass.
+    /// A double is required. Pass if you do not have one.
     MustPlayDouble,
 }
 
 impl OpeningRule {
-    /// Aturan tempatmu: ronde pertama wajib 0-0, ronde berikutnya wajib balak.
+    /// House rule: 0-0 is required in the first round, then a double in each following round.
     pub fn for_round(round: u32) -> OpeningRule {
         if round <= 1 {
             match Tile::new(0, 0) {
@@ -34,7 +34,7 @@ impl OpeningRule {
         }
     }
 
-    /// Batu yang pasti tidak dipegang pemain yang pass di meja kosong.
+    /// Tiles certainly not held by a player who passes on an empty board.
     pub fn excluded_by_pass(&self) -> Vec<Tile> {
         if matches!(self, OpeningRule::Free) {
             return Vec::new();
@@ -73,19 +73,19 @@ impl FromStr for OpeningRule {
     }
 }
 
-/// Varian permainan: aturan biasa atau aturan "spilang" di tempatmu.
+/// Game variant: standard rules or the local "spilang" rule.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Variant {
-    /// Tanpa aturan pembuka.
-    Biasa,
-    /// Ronde 1 wajib 0-0, ronde berikutnya pemenang wajib balak.
+    /// No opening rule.
+    Standard,
+    /// Round 1 requires 0-0; in later rounds, the winner must play a double.
     Spilang,
 }
 
 impl Variant {
     pub fn opening_rule(&self, round: u32) -> OpeningRule {
         match self {
-            Variant::Biasa => OpeningRule::Free,
+            Variant::Standard => OpeningRule::Free,
             Variant::Spilang => OpeningRule::for_round(round),
         }
     }
@@ -94,7 +94,7 @@ impl Variant {
 impl fmt::Display for Variant {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Variant::Biasa => write!(f, "biasa"),
+            Variant::Standard => write!(f, "biasa"),
             Variant::Spilang => write!(f, "spilang"),
         }
     }
@@ -105,7 +105,7 @@ impl FromStr for Variant {
 
     fn from_str(s: &str) -> Result<Variant, String> {
         match s.trim().to_lowercase().as_str() {
-            "biasa" | "b" => Ok(Variant::Biasa),
+            "biasa" | "b" => Ok(Variant::Standard),
             "spilang" | "s" => Ok(Variant::Spilang),
             _ => Err("aturan harus biasa atau spilang".to_string()),
         }
@@ -121,14 +121,14 @@ mod tests {
     }
 
     #[test]
-    fn aturan_per_ronde() {
+    fn rule_for_each_round() {
         assert_eq!(OpeningRule::for_round(1), OpeningRule::MustPlay(t(0, 0)));
         assert_eq!(OpeningRule::for_round(2), OpeningRule::MustPlayDouble);
         assert_eq!(OpeningRule::for_round(5), OpeningRule::MustPlayDouble);
     }
 
     #[test]
-    fn batu_yang_diizinkan() {
+    fn allows_required_tiles() {
         assert!(OpeningRule::MustPlay(t(0, 0)).allows(t(0, 0)));
         assert!(!OpeningRule::MustPlay(t(0, 0)).allows(t(1, 1)));
         assert!(OpeningRule::MustPlayDouble.allows(t(4, 4)));
@@ -137,14 +137,14 @@ mod tests {
     }
 
     #[test]
-    fn pass_di_meja_kosong_mengecualikan_batu() {
+    fn pass_on_empty_board_excludes_tiles() {
         assert_eq!(OpeningRule::MustPlayDouble.excluded_by_pass().len(), 7);
         assert_eq!(OpeningRule::MustPlay(t(0, 0)).excluded_by_pass().len(), 1);
         assert!(OpeningRule::Free.excluded_by_pass().is_empty());
     }
 
     #[test]
-    fn baca_aturan_dari_teks() {
+    fn parses_opening_rule_from_text() {
         assert_eq!(
             "balak".parse::<OpeningRule>(),
             Ok(OpeningRule::MustPlayDouble)
@@ -158,9 +158,9 @@ mod tests {
     }
 
     #[test]
-    fn aturan_menurut_varian() {
-        assert_eq!(Variant::Biasa.opening_rule(1), OpeningRule::Free);
-        assert_eq!(Variant::Biasa.opening_rule(3), OpeningRule::Free);
+    fn opening_rule_depends_on_variant() {
+        assert_eq!(Variant::Standard.opening_rule(1), OpeningRule::Free);
+        assert_eq!(Variant::Standard.opening_rule(3), OpeningRule::Free);
         assert_eq!(
             Variant::Spilang.opening_rule(1),
             OpeningRule::MustPlay(t(0, 0))
@@ -172,8 +172,8 @@ mod tests {
     }
 
     #[test]
-    fn baca_varian_dari_teks() {
-        assert_eq!("biasa".parse::<Variant>(), Ok(Variant::Biasa));
+    fn parses_variant_from_text() {
+        assert_eq!("biasa".parse::<Variant>(), Ok(Variant::Standard));
         assert_eq!(" Spilang ".parse::<Variant>(), Ok(Variant::Spilang));
         assert!("lain".parse::<Variant>().is_err());
     }

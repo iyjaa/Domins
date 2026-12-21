@@ -10,7 +10,7 @@ pub struct Tile {
 }
 
 impl Tile {
-    /// Membuat batu. Mengembalikan None kalau ada angka di atas 6.
+    /// Creates a tile. Returns None if either number is greater than 6.
     pub fn new(x: u8, y: u8) -> Option<Tile> {
         if x > MAX_PIP || y > MAX_PIP {
             return None;
@@ -33,17 +33,17 @@ impl Tile {
         self.low == self.high
     }
 
-    /// Jumlah titik kedua sisi (dipakai untuk hitung skor).
+    /// Sum of both sides (used to calculate the score).
     pub fn pips(&self) -> u8 {
         self.low + self.high
     }
 
-    /// Apakah batu ini bisa dipasang di ujung meja `end`.
+    /// Whether this tile can be placed at board end `end`.
     pub fn fits(&self, end: u8) -> bool {
         self.low == end || self.high == end
     }
 
-    /// Kalau dipasang di ujung `end`, angka apa yang jadi ujung baru.
+    /// Number that becomes the new end if placed at `end`.
     pub fn other_side(&self, end: u8) -> Option<u8> {
         if self.low == end {
             Some(self.high)
@@ -54,7 +54,7 @@ impl Tile {
         }
     }
 
-    /// Ke-28 batu gaple, dari 0-0 sampai 6-6.
+    /// All 28 domino tiles, from 0-0 through 6-6.
     pub fn all() -> Vec<Tile> {
         let mut tiles = Vec::with_capacity(28);
         for x in 0..=MAX_PIP {
@@ -75,7 +75,7 @@ impl fmt::Display for Tile {
 impl FromStr for Tile {
     type Err = String;
 
-    /// Membaca batu dari teks: "3-5", "3.5", "3,5", "35", atau "3 5".
+    /// Parses a tile from text: "3-5", "3.5", "3,5", "35", or "3 5".
     fn from_str(s: &str) -> Result<Tile, String> {
         let s = s.trim();
         let (a, b) = if let Some(pair) = s.split_once(|c: char| c == '-' || c == '.' || c == ',') {
@@ -83,7 +83,7 @@ impl FromStr for Tile {
         } else if let Some(pair) = s.split_once(char::is_whitespace) {
             pair
         } else if s.len() == 2 && s.bytes().all(|b| b.is_ascii_digit()) {
-            // "35" = angka 3 dan 5. Aman dipecah per byte karena keduanya angka.
+            // "35" means numbers 3 and 5. Splitting by byte is safe because both are digits.
             s.split_at(1)
         } else {
             return Err("format batu: 3-5, 35, 3.5, atau 3 5".to_string());
@@ -105,10 +105,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn berbagai_format_penulisan() {
+    fn supports_multiple_text_formats() {
         let target = Tile::new(3, 4).unwrap();
         for s in ["3-4", "34", "3.4", "3,4", "3 4", " 4-3 ", "43"] {
-            assert_eq!(s.parse::<Tile>(), Ok(target), "gagal untuk {:?}", s);
+            assert_eq!(s.parse::<Tile>(), Ok(target), "failed to parse {:?}", s);
         }
         assert!("345".parse::<Tile>().is_err());
         assert!("3".parse::<Tile>().is_err());
@@ -117,17 +117,17 @@ mod tests {
     }
 
     #[test]
-    fn urutan_angka_tidak_penting() {
+    fn number_order_does_not_matter() {
         assert_eq!(Tile::new(5, 2), Tile::new(2, 5));
     }
 
     #[test]
-    fn angka_di_luar_batas_ditolak() {
+    fn rejects_numbers_out_of_range() {
         assert_eq!(Tile::new(7, 0), None);
     }
 
     #[test]
-    fn other_side_batu_biasa() {
+    fn other_side_of_regular_tile() {
         let t = Tile::new(3, 5).unwrap();
         assert_eq!(t.other_side(3), Some(5));
         assert_eq!(t.other_side(5), Some(3));
@@ -135,19 +135,19 @@ mod tests {
     }
 
     #[test]
-    fn batu_kembar() {
+    fn double_tile() {
         let t = Tile::new(4, 4).unwrap();
         assert!(t.is_double());
         assert_eq!(t.other_side(4), Some(4));
     }
 
     #[test]
-    fn jumlah_batu_28() {
+    fn contains_28_tiles() {
         assert_eq!(Tile::all().len(), 28);
     }
 
     #[test]
-    fn baca_dari_teks() {
+    fn parses_tile_from_text() {
         assert_eq!("6-6".parse::<Tile>(), Ok(Tile::new(6, 6).unwrap()));
         assert!("7-1".parse::<Tile>().is_err());
         assert!("abc".parse::<Tile>().is_err());

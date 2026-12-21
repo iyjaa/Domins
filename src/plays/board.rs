@@ -20,7 +20,7 @@ impl fmt::Display for PlaceError {
     }
 }
 
-/// Meja: hanya mengingat dua angka di ujung kiri dan kanan.
+/// Board: stores only the numbers at the left and right ends.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Board {
     ends: Option<(u8, u8)>,
@@ -39,8 +39,8 @@ impl Board {
         self.ends.is_none()
     }
 
-    /// Sisi mana saja yang boleh dipakai untuk batu ini.
-    /// Kalau kedua ujung sama, hanya Left (hasilnya sama saja).
+    /// Sides where this tile can be placed.
+    /// If both ends match, returns only Left (the result would be identical).
     pub fn legal_sides(&self, tile: Tile) -> Vec<Side> {
         match self.ends {
             None => vec![Side::Left],
@@ -57,7 +57,7 @@ impl Board {
         }
     }
 
-    /// Semua langkah legal dari batu di tangan.
+    /// All legal moves for the tiles in a hand.
     pub fn legal_moves(&self, hand: &[Tile]) -> Vec<(Tile, Side)> {
         let mut moves = Vec::new();
         for &tile in hand {
@@ -68,7 +68,7 @@ impl Board {
         moves
     }
 
-    /// Memasang batu. Kalau tidak cocok, meja tidak berubah.
+    /// Places a tile. If it does not fit, the board remains unchanged.
     pub fn place(&mut self, tile: Tile, side: Side) -> Result<(), PlaceError> {
         match self.ends {
             None => {
@@ -109,7 +109,7 @@ mod tests {
     }
 
     #[test]
-    fn batu_pertama_menentukan_ujung() {
+    fn first_tile_sets_board_ends() {
         let mut b = Board::new();
         assert!(b.is_empty());
         b.place(t(3, 5), Side::Left).unwrap();
@@ -117,7 +117,7 @@ mod tests {
     }
 
     #[test]
-    fn pasang_di_kiri_dan_kanan() {
+    fn places_tiles_on_both_sides() {
         let mut b = Board::new();
         b.place(t(3, 5), Side::Left).unwrap();
         b.place(t(5, 6), Side::Right).unwrap();
@@ -127,16 +127,16 @@ mod tests {
     }
 
     #[test]
-    fn batu_tidak_cocok_ditolak_dan_meja_tetap() {
+    fn rejects_nonmatching_tile_without_changing_board() {
         let mut b = Board::new();
         b.place(t(3, 6), Side::Left).unwrap();
-        let sebelum = b;
+        let original_board = b;
         assert_eq!(b.place(t(2, 4), Side::Left), Err(PlaceError::DoesNotFit));
-        assert_eq!(b, sebelum);
+        assert_eq!(b, original_board);
     }
 
     #[test]
-    fn sisi_legal() {
+    fn legal_sides() {
         let mut b = Board::new();
         assert_eq!(b.legal_sides(t(1, 2)), vec![Side::Left]);
         b.place(t(3, 6), Side::Left).unwrap();
@@ -146,18 +146,18 @@ mod tests {
     }
 
     #[test]
-    fn ujung_kembar_hanya_satu_sisi() {
+    fn matching_ends_allow_only_one_side() {
         let mut b = Board::new();
         b.place(t(3, 3), Side::Left).unwrap();
         assert_eq!(b.legal_sides(t(3, 5)), vec![Side::Left]);
     }
 
     #[test]
-    fn langkah_legal_dari_tangan() {
+    fn legal_moves_from_hand() {
         let mut b = Board::new();
         b.place(t(3, 6), Side::Left).unwrap();
-        let tangan = [t(3, 5), t(6, 6), t(1, 2)];
-        let moves = b.legal_moves(&tangan);
+        let hand = [t(3, 5), t(6, 6), t(1, 2)];
+        let moves = b.legal_moves(&hand);
         assert_eq!(moves, vec![(t(3, 5), Side::Left), (t(6, 6), Side::Right)]);
     }
 }

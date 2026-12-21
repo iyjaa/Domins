@@ -16,7 +16,7 @@ use crate::rules::{OpeningRule, Variant};
 use crate::state::GameState;
 use crate::tile::Tile;
 
-/// Mengubah saran engine menjadi langkah yang siap dijalankan.
+/// Converts engine advice into an action that can be applied.
 pub fn advice_to_action(advice: &Advice) -> Option<Action> {
     match advice {
         Advice::MustPass => Some(Action::Pass),
@@ -81,14 +81,14 @@ pub fn handle_play(state: &mut GameState, tile: Tile, side: Option<Side>, mode: 
                 return;
             }
         },
-        // 1 sisi: pakai sisi itu. 0 sisi: biar state yang memberi pesan error.
+        // One side: use it. No sides: let the state return the error message.
         _ => sides.first().copied().unwrap_or(Side::Left),
     };
     let result = state.apply(Action::Play(tile, chosen));
     report(result, state, mode);
 }
 
-/// Mengembalikan true kalau mau round baru, false kalau berhenti.
+/// Returns true to start a new round, false to stop.
 pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
     let mut engine = Engine::new(mode, Budget::default(), time_seed()).with_policy(POLICY);
     show_status(&state, mode);

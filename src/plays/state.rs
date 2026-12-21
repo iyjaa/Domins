@@ -6,8 +6,8 @@ use crate::tile::Tile;
 
 pub const HAND_SIZE: usize = 7;
 
-/// Catatan utama satu ronde. Yang disimpan hanya data asli
-/// (tangan awal, pemain pertama, riwayat); sisanya dihitung dari situ.
+/// Primary record for one round. Only original data is stored
+/// (initial hand, first player, history); everything else is derived.
 #[derive(Clone, Debug)]
 pub struct GameState {
     rule: OpeningRule,
@@ -36,7 +36,7 @@ impl GameState {
         })
     }
 
-    /// Memasang aturan pembuka (ronde pertama wajib 0-0, dst).
+    /// Sets the opening rule (the first round requires 0-0, and so on).
     pub fn with_rule(mut self, rule: OpeningRule) -> GameState {
         self.rule = rule;
         self
@@ -46,7 +46,7 @@ impl GameState {
         self.rule
     }
 
-    /// Langkah legal dari `hand`, sudah memperhitungkan aturan pembuka.
+    /// Legal moves from `hand`, including the opening rule.
     pub fn legal_moves(&self, hand: &[Tile]) -> Vec<(Tile, Side)> {
         let mut moves = self.board.legal_moves(hand);
         if self.board.is_empty() {
@@ -55,7 +55,7 @@ impl GameState {
         moves
     }
 
-    /// Pemain yang sudah menghabiskan semua batunya, kalau ada.
+    /// The player who has played all their tiles, if any.
     pub fn emptied_by(&self) -> Option<Player> {
         Player::all()
             .into_iter()
@@ -70,7 +70,7 @@ impl GameState {
         &self.history
     }
 
-    /// Giliran selalu berputar, pass juga dihitung satu giliran.
+    /// Turns always rotate; a pass also counts as a turn.
     pub fn current_player(&self) -> Player {
         let mut p = self.first;
         for _ in 0..self.history.len() {
@@ -83,7 +83,7 @@ impl GameState {
         self.history.iter().any(|m| m.tile() == Some(tile))
     }
 
-    /// Batu di tanganmu yang belum keluar.
+    /// Tiles in your hand that have not been played.
     pub fn my_hand(&self) -> Vec<Tile> {
         self.initial_hand
             .iter()
@@ -99,7 +99,7 @@ impl GameState {
             .count()
     }
 
-    /// Selesai kalau ada yang habis 7 batu, atau 4 pass berturut-turut (buntu).
+    /// Ends when a player uses all 7 tiles or after 4 consecutive passes (blocked).
     pub fn is_over(&self) -> bool {
         let someone_out = Player::all()
             .iter()
@@ -109,8 +109,8 @@ impl GameState {
         someone_out || blocked
     }
 
-    /// Mencatat langkah pemain yang sedang giliran.
-    /// Kalau tidak valid, kembalikan pesan singkat dan state tidak berubah.
+    /// Records a move for the current player.
+    /// If invalid, returns a short message and leaves the state unchanged.
     pub fn apply(&mut self, action: Action) -> Result<Move, String> {
         if self.is_over() {
             return Err("ronde sudah selesai".to_string());
@@ -137,7 +137,7 @@ impl GameState {
                 if self.board.is_empty() && !self.rule.allows(tile) {
                     return Err(self.rule.describe());
                 }
-                // Kalau tidak cocok, meja tidak berubah.
+                // If the tile does not fit, the board remains unchanged.
                 self.board.place(tile, side).map_err(|e| e.to_string())?;
             }
         }
@@ -147,7 +147,7 @@ impl GameState {
         Ok(mv)
     }
 
-    /// Membatalkan langkah terakhir dengan menyusun ulang meja dari riwayat.
+    /// Undoes the last move by rebuilding the board from history.
     pub fn undo(&mut self) -> Option<Move> {
         let removed = self.history.pop()?;
         self.board = Self::rebuild_board(&self.history);
@@ -158,7 +158,7 @@ impl GameState {
         let mut board = Board::new();
         for m in history {
             if let Action::Play(tile, side) = m.action {
-                // Riwayat hanya berisi langkah yang sudah divalidasi.
+                // History contains only validated moves.
                 let _ = board.place(tile, side);
             }
         }
@@ -175,7 +175,7 @@ mod tests {
         Tile::new(x, y).unwrap()
     }
 
-    fn tangan() -> Vec<Tile> {
+    fn sample_hand() -> Vec<Tile> {
         vec![
             t(0, 1),
             t(1, 1),
@@ -188,16 +188,16 @@ mod tests {
     }
 
     #[test]
-    fn tangan_harus_tujuh_dan_unik() {
-        assert!(GameState::new(&tangan()[..6], Player::ME).is_err());
-        let mut dobel = tangan();
-        dobel[1] = dobel[0];
-        assert!(GameState::new(&dobel, Player::ME).is_err());
+    fn hand_must_contain_seven_unique_tiles() {
+        assert!(GameState::new(&sample_hand()[..6], Player::ME).is_err());
+        let mut duplicate_tiles = sample_hand();
+        duplicate_tiles[1] = duplicate_tiles[0];
+        assert!(GameState::new(&duplicate_tiles, Player::ME).is_err());
     }
 
     #[test]
-    fn giliran_berputar() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn turns_rotate() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         assert_eq!(g.current_player(), Player::ME);
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
         assert_eq!(g.current_player(), Player::all()[1]);
@@ -206,30 +206,30 @@ mod tests {
     }
 
     #[test]
-    fn input_salah_tidak_mengubah_state() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn invalid_input_does_not_change_state() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
-        let sebelum = g.history().len();
-        assert!(g.apply(Action::Play(t(6, 6), Side::Left)).is_err()); // sudah keluar
-        assert!(g.apply(Action::Play(t(5, 6), Side::Left)).is_err()); // ada di tanganmu
-        assert!(g.apply(Action::Play(t(2, 2), Side::Left)).is_err()); // tidak cocok
-        assert_eq!(g.history().len(), sebelum);
+        let history_before = g.history().len();
+        assert!(g.apply(Action::Play(t(6, 6), Side::Left)).is_err()); // Already played.
+        assert!(g.apply(Action::Play(t(5, 6), Side::Left)).is_err()); // In your hand.
+        assert!(g.apply(Action::Play(t(2, 2), Side::Left)).is_err()); // Does not fit.
+        assert_eq!(g.history().len(), history_before);
         assert_eq!(g.board().ends(), Some((6, 6)));
     }
 
     #[test]
-    fn pass_ditolak_kalau_punya_batu_legal() {
-        let mut g = GameState::new(&tangan(), Player::all()[1]).unwrap();
+    fn rejects_pass_when_a_legal_tile_is_available() {
+        let mut g = GameState::new(&sample_hand(), Player::all()[1]).unwrap();
         g.apply(Action::Play(t(2, 2), Side::Left)).unwrap();
         g.apply(Action::Pass).unwrap();
         g.apply(Action::Pass).unwrap();
         assert_eq!(g.current_player(), Player::ME);
-        assert!(g.apply(Action::Pass).is_err()); // kamu punya 2-3
+        assert!(g.apply(Action::Pass).is_err()); // You have 2-3.
     }
 
     #[test]
-    fn undo_mengembalikan_keadaan() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn undo_restores_previous_state() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         assert!(g.undo().is_none());
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
         g.apply(Action::Play(t(0, 6), Side::Left)).unwrap();
@@ -242,8 +242,8 @@ mod tests {
     }
 
     #[test]
-    fn tangan_berkurang_saat_main() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn hand_shrinks_after_playing() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         assert_eq!(g.my_hand().len(), 7);
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
         assert_eq!(g.my_hand().len(), 6);
@@ -251,8 +251,8 @@ mod tests {
     }
 
     #[test]
-    fn aturan_pembuka_ronde_pertama() {
-        let nol = t(0, 0);
+    fn first_round_opening_rule() {
+        let zero_zero = t(0, 0);
         let hand = vec![
             t(0, 0),
             t(0, 1),
@@ -264,15 +264,15 @@ mod tests {
         ];
         let mut g = GameState::new(&hand, Player::ME)
             .unwrap()
-            .with_rule(OpeningRule::MustPlay(nol));
-        assert_eq!(g.legal_moves(&g.my_hand()), vec![(nol, Side::Left)]);
+            .with_rule(OpeningRule::MustPlay(zero_zero));
+        assert_eq!(g.legal_moves(&g.my_hand()), vec![(zero_zero, Side::Left)]);
         assert!(g.apply(Action::Play(t(1, 1), Side::Left)).is_err());
-        assert!(g.apply(Action::Pass).is_err()); // punya 0-0, tidak boleh pass
-        assert!(g.apply(Action::Play(nol, Side::Left)).is_ok());
+        assert!(g.apply(Action::Pass).is_err()); // You have 0-0, so you cannot pass.
+        assert!(g.apply(Action::Play(zero_zero, Side::Left)).is_ok());
     }
 
     #[test]
-    fn pembuka_tanpa_balak_harus_pass() {
+    fn must_pass_without_a_double_at_opening() {
         let hand = vec![
             t(0, 1),
             t(2, 3),
@@ -286,15 +286,15 @@ mod tests {
             .unwrap()
             .with_rule(OpeningRule::MustPlayDouble);
         assert!(g.legal_moves(&g.my_hand()).is_empty());
-        assert!(g.apply(Action::Play(t(0, 1), Side::Left)).is_err()); // bukan balak
+        assert!(g.apply(Action::Play(t(0, 1), Side::Left)).is_err()); // Not a double.
         assert!(g.apply(Action::Pass).is_ok());
-        // Pemain berikutnya juga wajib balak selama meja kosong.
+        // The next player must also play a double while the board is empty.
         assert!(g.apply(Action::Play(t(2, 5), Side::Left)).is_err());
         assert!(g.apply(Action::Play(t(4, 4), Side::Left)).is_ok());
     }
 
     #[test]
-    fn ronde_selesai_kalau_buntu() {
+    fn round_ends_when_blocked() {
         let hand = vec![
             t(0, 0),
             t(0, 1),

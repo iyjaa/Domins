@@ -10,17 +10,17 @@ use crate::tile::Tile;
 
 const MAX_STEPS: usize = 200;
 
-/// Perkiraan peluang menang dari keadaan permainan saat ini.
+/// Estimated win chance from the current game state.
 #[derive(Clone, Copy, Debug)]
 pub struct Chance {
-    /// Peluang menang, 0.0 sampai 1.0.
+    /// Win chance, from 0.0 to 1.0.
     pub value: f64,
-    /// Galat baku perkiraan.
+    /// Standard error of the estimate.
     pub error: f64,
     pub samples: usize,
 }
 
-/// Jumlah pass beruntun di akhir riwayat.
+/// Number of consecutive passes at the end of the history.
 fn trailing_passes(state: &GameState) -> usize {
     state
         .history()
@@ -48,8 +48,8 @@ fn blocked_finish(hands: &[Vec<Tile>; 4]) -> Finish {
     Finish::Blocked { pips }
 }
 
-/// Memainkan sisa ronde dari keadaan sekarang sampai selesai.
-/// Semua pemain, termasuk kamu, bermain dengan bot `policy`.
+/// Plays the rest of the round from the current state to completion.
+/// All players, including you, use the `policy` bot.
 fn play_out(
     state: &GameState,
     mode: Mode,
@@ -68,7 +68,7 @@ fn play_out(
     for _ in 0..MAX_STEPS {
         let mut moves = board.legal_moves(&hands[turn.index()]);
         if board.is_empty() {
-            // Aturan pembuka hanya berlaku selama meja masih kosong.
+            // The opening rule applies only while the board is empty.
             moves.retain(|(t, _)| rule.allows(*t));
         }
         let choice = {
@@ -92,7 +92,7 @@ fn play_out(
                 passes = 0;
                 if board.place(tile, side).is_err() || !remove_tile(&mut hands[turn.index()], tile)
                 {
-                    return 0.0; // seharusnya tidak terjadi
+                    return 0.0; // Should not happen.
                 }
                 bot::note_played(&mut count, &mut pips, tile);
                 if hands[turn.index()].is_empty() {
@@ -105,8 +105,8 @@ fn play_out(
     mode.value(me, blocked_finish(&hands))
 }
 
-/// Menghitung peluang menangmu dari keadaan sekarang.
-/// None kalau ronde sudah selesai atau datanya tidak konsisten.
+/// Calculates your win chance from the current state.
+/// Returns None if the round is over or the data is inconsistent.
 pub fn current_chance(
     state: &GameState,
     mode: Mode,
@@ -149,7 +149,7 @@ mod tests {
         Tile::new(x, y).unwrap()
     }
 
-    fn tangan() -> Vec<Tile> {
+    fn sample_hand() -> Vec<Tile> {
         vec![
             t(0, 1),
             t(1, 1),
@@ -162,8 +162,8 @@ mod tests {
     }
 
     #[test]
-    fn peluang_di_awal_ronde() {
-        let g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn chance_at_round_start() {
+        let g = GameState::new(&sample_hand(), Player::ME).unwrap();
         for mode in [Mode::Duo, Mode::Solo] {
             let c = current_chance(&g, mode, Policy::LockAware, 100, 3).unwrap();
             assert!((0.0..=1.0).contains(&c.value));
@@ -172,24 +172,24 @@ mod tests {
     }
 
     #[test]
-    fn peluang_setelah_batu_keluar() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn chance_after_a_tile_is_played() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
-        g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P1
+        g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P1.
         let c = current_chance(&g, Mode::Solo, Policy::Greedy, 100, 3).unwrap();
         assert!((0.0..=1.0).contains(&c.value));
     }
 
     #[test]
-    fn seed_sama_hasil_sama() {
-        let g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn same_seed_produces_same_results() {
+        let g = GameState::new(&sample_hand(), Player::ME).unwrap();
         let a = current_chance(&g, Mode::Solo, Policy::LockAware, 50, 7).unwrap();
         let b = current_chance(&g, Mode::Solo, Policy::LockAware, 50, 7).unwrap();
         assert_eq!(a.value, b.value);
     }
 
     #[test]
-    fn ronde_selesai_tidak_dihitung() {
+    fn completed_round_is_not_analyzed() {
         let hand = vec![
             t(0, 0),
             t(0, 1),

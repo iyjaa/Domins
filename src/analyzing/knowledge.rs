@@ -6,21 +6,21 @@ use crate::tile::{MAX_PIP, Tile};
 
 const N: usize = PLAYER_COUNT as usize;
 
-/// Penanda satu angka sebagai bit (angka 3 -> bit ke-3).
+/// Represents a number as a bit (number 3 -> bit 3).
 fn bit(n: u8) -> u8 {
     if n <= MAX_PIP { 1 << n } else { 0 }
 }
 
-/// Apa yang diketahui engine tentang batu pemain lain.
+/// What the engine knows about other players' tiles.
 #[derive(Clone, Debug)]
 pub struct Knowledge {
-    /// Per pemain: batu yang pasti tidak dipegangnya (dari pass di meja kosong).
+    /// Tiles each player certainly does not hold (from passes on an empty board).
     banned: [Vec<Tile>; N],
-    /// Per pemain: angka-angka yang pasti tidak dimilikinya (dari pass).
+    /// Numbers each player certainly does not have (from passes).
     lacks: [u8; N],
-    /// Per pemain: berapa batu masih di tangannya.
+    /// Number of tiles each player still holds.
     remaining: [usize; N],
-    /// Batu yang tidak ada di tanganmu dan belum keluar.
+    /// Tiles not in your hand that have not been played.
     unseen: Vec<Tile>,
 }
 
@@ -33,13 +33,13 @@ impl Knowledge {
         for m in state.history() {
             match m.action {
                 Action::Play(tile, side) => {
-                    // Riwayat hanya berisi langkah yang sudah divalidasi.
+                    // History contains only validated moves.
                     let _ = board.place(tile, side);
                 }
                 Action::Pass => match board.ends() {
                     Some((l, r)) => lacks[m.player.index()] |= bit(l) | bit(r),
-                    // Pass di meja kosong: pemain itu tidak punya batu yang
-                    // diwajibkan aturan pembuka (balak, atau 0-0).
+                    // A pass on an empty board means the player lacks the tile
+                    // required by the opening rule (a double or 0-0).
                     None => banned[m.player.index()].extend(state.rule().excluded_by_pass()),
                 },
             }
@@ -64,7 +64,7 @@ impl Knowledge {
         }
     }
 
-    /// Batu yang belum terlihat dan memuat angka n.
+    /// Unseen tiles containing number n.
     pub fn unseen_with(&self, n: u8) -> Vec<Tile> {
         self.unseen.iter().copied().filter(|t| t.fits(n)).collect()
     }
@@ -77,20 +77,20 @@ impl Knowledge {
         &self.unseen
     }
 
-    /// Apakah pemain ini pasti tidak punya angka n.
+    /// Whether this player certainly lacks number n.
     pub fn lacks_number(&self, player: Player, n: u8) -> bool {
         self.lacks[player.index()] & bit(n) != 0
     }
 
-    /// Daftar angka yang pasti tidak dimiliki pemain ini, untuk ditampilkan.
+    /// Numbers this player certainly lacks, for display.
     pub fn lacking_numbers(&self, player: Player) -> Vec<u8> {
         (0..=MAX_PIP)
             .filter(|&n| self.lacks_number(player, n))
             .collect()
     }
 
-    /// Mungkinkah pemain lain ini memegang batu itu?
-    /// Untuk dirimu sendiri selalu false (pakai state.my_hand()).
+    /// Could this other player hold this tile?
+    /// Always false for yourself (use `state.my_hand()` instead).
     pub fn can_hold(&self, player: Player, tile: Tile) -> bool {
         player != Player::ME
             && self.unseen.contains(&tile)
@@ -99,7 +99,7 @@ impl Knowledge {
             && !self.banned[player.index()].contains(&tile)
     }
 
-    /// Semua batu tak terlihat yang masih mungkin dipegang pemain ini.
+    /// All unseen tiles this player could still hold.
     pub fn possible_tiles(&self, player: Player) -> Vec<Tile> {
         self.unseen
             .iter()
@@ -108,7 +108,7 @@ impl Knowledge {
             .collect()
     }
 
-    /// Kalau hanya satu pemain yang mungkin memegang batu ini, dialah pemiliknya.
+    /// If only one player could hold this tile, returns that player.
     pub fn certain_holder(&self, tile: Tile) -> Option<Player> {
         let mut found = None;
         for p in Player::all() {
@@ -129,11 +129,11 @@ mod tests {
     use crate::board::Side;
     use crate::rules::OpeningRule;
     #[test]
-    fn pass_di_meja_kosong_mengecualikan_balak() {
-        let mut g = GameState::new(&tangan(), p(1))
+    fn pass_on_empty_board_excludes_doubles() {
+        let mut g = GameState::new(&sample_hand(), p(1))
             .unwrap()
             .with_rule(OpeningRule::MustPlayDouble);
-        g.apply(Action::Pass).unwrap(); // P1 tidak punya balak
+        g.apply(Action::Pass).unwrap(); // P1 has no double.
         let k = Knowledge::from_state(&g);
         assert!(!k.can_hold(p(1), t(5, 5)));
         assert!(k.can_hold(p(1), t(0, 5)));
@@ -141,10 +141,10 @@ mod tests {
     }
 
     #[test]
-    fn batu_belum_terlihat_per_angka() {
-        let g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn unseen_tiles_by_number() {
+        let g = GameState::new(&sample_hand(), Player::ME).unwrap();
         let k = Knowledge::from_state(&g);
-        // Angka 6 ada di 7 batu. 5-6 dan 6-6 di tanganmu, jadi 5 belum terlihat.
+        // Seven tiles contain 6. You hold 5-6 and 6-6, so five remain unseen.
         assert_eq!(k.unseen_with(6).len(), 5);
         assert!(k.unseen_with(6).iter().all(|t| t.fits(6)));
         assert!(k.unseen_with(7).is_empty());
@@ -158,7 +158,7 @@ mod tests {
         Player::all()[n as usize]
     }
 
-    fn tangan() -> Vec<Tile> {
+    fn sample_hand() -> Vec<Tile> {
         vec![
             t(0, 1),
             t(1, 1),
@@ -171,8 +171,8 @@ mod tests {
     }
 
     #[test]
-    fn keadaan_awal() {
-        let g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn initial_state() {
+        let g = GameState::new(&sample_hand(), Player::ME).unwrap();
         let k = Knowledge::from_state(&g);
         assert_eq!(k.unseen().len(), 21);
         for n in 0..4 {
@@ -184,47 +184,47 @@ mod tests {
     }
 
     #[test]
-    fn pass_memberi_petunjuk() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
-        g.apply(Action::Play(t(6, 6), Side::Left)).unwrap(); // ujung 6 | 6
-        g.apply(Action::Pass).unwrap(); // P1 pass
+    fn pass_provides_information() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
+        g.apply(Action::Play(t(6, 6), Side::Left)).unwrap(); // Ends: 6 | 6.
+        g.apply(Action::Pass).unwrap(); // P1 passes.
         let k = Knowledge::from_state(&g);
 
         assert_eq!(k.lacking_numbers(p(1)), vec![6]);
         assert!(!k.can_hold(p(1), t(0, 6)));
         assert!(k.can_hold(p(1), t(0, 2)));
-        assert!(!k.can_hold(p(1), t(6, 6))); // sudah keluar
+        assert!(!k.can_hold(p(1), t(6, 6))); // Already played.
         assert_eq!(k.possible_tiles(p(1)).len(), 16);
-        // P2 dan P3 belum pass, jadi masih mungkin punya angka 6.
+        // P2 and P3 have not passed, so they may still have a 6.
         assert!(k.can_hold(p(2), t(0, 6)));
     }
 
     #[test]
-    fn jumlah_batu_selalu_konsisten() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
+    fn tile_counts_remain_consistent() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
-        g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P1
+        g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P1.
         let k = Knowledge::from_state(&g);
 
         assert_eq!(k.remaining(p(1)), 6);
-        let total_lain = k.remaining(p(1)) + k.remaining(p(2)) + k.remaining(p(3));
-        assert_eq!(total_lain, k.unseen().len());
+        let total_others = k.remaining(p(1)) + k.remaining(p(2)) + k.remaining(p(3));
+        assert_eq!(total_others, k.unseen().len());
     }
 
     #[test]
-    fn pemegang_pasti() {
-        let mut g = GameState::new(&tangan(), Player::ME).unwrap();
-        g.apply(Action::Play(t(6, 6), Side::Left)).unwrap(); // ujung 6 | 6
-        g.apply(Action::Pass).unwrap(); // P1 tidak punya 6
-        g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P2, ujung 4 | 6
-        g.apply(Action::Pass).unwrap(); // P3 tidak punya 4 dan 6
+    fn certain_tile_holder() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
+        g.apply(Action::Play(t(6, 6), Side::Left)).unwrap(); // Ends: 6 | 6.
+        g.apply(Action::Pass).unwrap(); // P1 has no 6.
+        g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P2, ends: 4 | 6.
+        g.apply(Action::Pass).unwrap(); // P3 has neither 4 nor 6.
         let k = Knowledge::from_state(&g);
 
-        // Angka 6: P1 dan P3 tidak punya, jadi 0-6 pasti milik P2.
+        // P1 and P3 lack 6, so P2 must hold 0-6.
         assert_eq!(k.certain_holder(t(0, 6)), Some(p(2)));
-        // 0-2 masih mungkin dipegang beberapa orang.
+        // Several players could still hold 0-2.
         assert_eq!(k.certain_holder(t(0, 2)), None);
-        // Batu yang sudah keluar tidak punya pemilik.
+        // A played tile has no owner.
         assert_eq!(k.certain_holder(t(6, 6)), None);
     }
 }
