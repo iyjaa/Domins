@@ -1,4 +1,4 @@
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum, builder::PossibleValue};
 
 use crate::bot::Policy;
 use crate::i18n::Lang;
@@ -15,26 +15,26 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Commands {
-    /// Mulai permainan interaktif
+    /// Starts an interactive game
     Play {
-        /// Bahasa tampilan
+        /// Display language
         #[arg(short = 'l', long = "lang", value_enum, default_value_t = Lang::Id)]
         lang: Lang,
 
-        /// Mode solo (default: duo)
+        /// Use solo mode (default: duo)
         #[arg(short = 's', long = "solo")]
         solo: bool,
 
-        /// Aturan/varian permainan
-        #[arg(short = 'm', long = "mode", value_enum, default_value_t = VariantArg::Standard)]
+        /// Game rules or variant
+        #[arg(short = 'm', long = "mode", value_enum, default_value = "standard")]
         mode: VariantArg,
 
-        /// Nomor pemain pertama (1-4)
+        /// First player number (1-4)
         #[arg(short = 'f', long = "first")]
         first: Option<Player>,
     },
 
-    /// Jalankan simulasi
+    /// Runs a simulation
     Sim {
         #[arg(short = 'l', long = "lang", value_enum, default_value_t = Lang::Id)]
         lang: Lang,
@@ -48,7 +48,7 @@ pub enum Commands {
         #[arg(short, long, default_value_t = 100)]
         worlds: usize,
 
-        #[arg(long, default_value = "kunci")]
+        #[arg(long, default_value = "lock-aware")]
         engine_policy: Policy,
 
         #[arg(long, default_value = "greedy")]
@@ -59,12 +59,29 @@ pub enum Commands {
     },
 }
 
-#[derive(Clone, Copy, Debug, ValueEnum)]
+#[derive(Clone, Copy, Debug)]
 pub enum VariantArg {
-    #[value(alias = "biasa", alias = "b")]
     Standard,
-    #[value(alias = "s")]
     Spilang,
+}
+
+impl ValueEnum for VariantArg {
+    fn value_variants<'a>() -> &'a [Self] {
+        const VARIANTS: &[VariantArg] = &[VariantArg::Standard, VariantArg::Spilang];
+        VARIANTS
+    }
+
+    fn to_possible_value(&self) -> Option<PossibleValue> {
+        match self {
+            VariantArg::Standard => Some(
+                PossibleValue::new(crate::i18n::msg().variant_standard)
+                    .alias("standard")
+                    .alias("biasa")
+                    .alias("b"),
+            ),
+            VariantArg::Spilang => Some(PossibleValue::new("spilang").alias("s")),
+        }
+    }
 }
 
 impl From<VariantArg> for Variant {

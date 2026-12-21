@@ -72,10 +72,10 @@ impl Engine {
 
     pub fn advise(&mut self, state: &GameState) -> Result<Advice, String> {
         if state.is_over() {
-            return Err("ronde sudah selesai".to_string());
+            return Err(crate::i18n::msg().err_game_over.to_string());
         }
         if state.current_player() != Player::ME {
-            return Err("bukan giliranmu".to_string());
+            return Err(crate::i18n::msg().err_not_your_turn.to_string());
         }
 
         let moves = state.legal_moves(&state.my_hand());
@@ -116,7 +116,7 @@ impl Engine {
         }
 
         if worlds == 0 {
-            return Err("data tidak konsisten, cek input pass atau ketik 'u'".to_string());
+            return Err(crate::i18n::msg().err_inconsistent_state.to_string());
         }
 
         let mut options: Vec<Scored> = moves

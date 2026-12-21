@@ -1,4 +1,4 @@
-use clap::Parser;
+use clap::{CommandFactory, FromArgMatches};
 use domins::cli::{Cli, Commands};
 use domins::front::color::{bold, cyan};
 use domins::front::round::{play_round, setup_round};
@@ -11,7 +11,27 @@ use domins::rules::Variant;
 use domins::sim::SimConfig;
 
 fn main() {
-    let cli = Cli::parse();
+    i18n::set_lang(i18n::lang_from_args(std::env::args_os().skip(1)));
+    let command = i18n::configure_cli(Cli::command());
+    let matches = match command.try_get_matches_from(std::env::args_os()) {
+        Ok(matches) => matches,
+        Err(error) => {
+            let exit_code = error.exit_code();
+            if matches!(
+                error.kind(),
+                clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion
+            ) {
+                error.exit();
+            }
+            let messages = i18n::msg();
+            eprintln!(
+                "{}: {}",
+                messages.cli_error_label, messages.cli_invalid_args
+            );
+            std::process::exit(exit_code);
+        }
+    };
+    let cli = Cli::from_arg_matches(&matches).expect("validated CLI arguments");
 
     match cli.command {
         Commands::Play {
@@ -29,18 +49,21 @@ fn main() {
             println!("{}", bold(m.welcome));
             println!(
                 "{}",
-                cyan(&format!(
-                    "{}: {}, {}: {}",
-                    m.mode_label, game_mode, m.variant_label, variant
+                cyan(&i18n::fill(
+                    m.mode_variant_summary,
+                    &[
+                        m.mode_label,
+                        &game_mode.to_string(),
+                        m.variant_label,
+                        &variant.to_string(),
+                    ],
                 ))
             );
 
             let mut round = 1u32;
             let mut last_winners: Vec<Player> = Vec::new();
 
-            while let Some(state) =
-                setup_round(game_mode, variant, round, &last_winners, first)
-            {
+            while let Some(state) = setup_round(game_mode, variant, round, &last_winners, first) {
                 match play_round(state, game_mode) {
                     Some(winners) => {
                         last_winners = winners;

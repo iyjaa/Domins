@@ -23,7 +23,7 @@ impl fmt::Display for Policy {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Policy::Greedy => write!(f, "greedy"),
-            Policy::LockAware => write!(f, "kunci"),
+            Policy::LockAware => write!(f, "{}", crate::i18n::msg().policy_lock),
         }
     }
 }
@@ -32,10 +32,17 @@ impl FromStr for Policy {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Policy, String> {
-        match s.trim().to_lowercase().as_str() {
-            "greedy" | "biasa" => Ok(Policy::Greedy),
-            "kunci" | "lock" => Ok(Policy::LockAware),
-            _ => Err("kebijakan harus greedy atau kunci".to_string()),
+        let value = s.trim();
+        if value.eq_ignore_ascii_case("greedy") || value.eq_ignore_ascii_case("biasa") {
+            Ok(Policy::Greedy)
+        } else if value.eq_ignore_ascii_case(crate::i18n::msg().policy_lock)
+            || ["kunci", "lock", "lock-aware"]
+                .iter()
+                .any(|alias| value.eq_ignore_ascii_case(alias))
+        {
+            Ok(Policy::LockAware)
+        } else {
+            Err(crate::i18n::msg().err_policy.to_string())
         }
     }
 }

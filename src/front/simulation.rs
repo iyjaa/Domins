@@ -12,7 +12,7 @@ pub fn arg_or<T: FromStr>(args: &[String], i: usize, default: T) -> Result<T, St
         None => Ok(default),
         Some(s) => s
             .parse::<T>()
-            .map_err(|_| format!("argumen ke-{} tidak valid: '{}'", i + 1, s)),
+            .map_err(|_| fill(i18n::msg().sim_invalid_arg, &[&(i + 1).to_string(), s])),
     }
 }
 
@@ -85,58 +85,9 @@ pub fn run_sim(args: &[String]) {
         Ok(c) => c,
         Err(e) => {
             error(&e);
-            println!("pakai: sim [duo|solo] [round] [dunia] [greedy|kunci] [greedy|kunci]");
+            println!("{}", i18n::msg().sim_usage);
             return;
         }
     };
     run_sim_config(cfg);
-    println!(
-        "{}",
-        cyan(&format!(
-            "Simulasi {} round, mode {}, {} dunia per keputusan.",
-            cfg.games, cfg.mode, cfg.worlds
-        ))
-    );
-    println!(
-        "{}",
-        cyan(&format!(
-            "Engine membayangkan lawan: {}. Lawan sebenarnya: {}.",
-            cfg.engine_policy, cfg.opponent_policy
-        ))
-    );
-
-    let started = std::time::Instant::now();
-    let result = sim::run(&cfg, |done, total| {
-        if done % 5 == 0 || done == total {
-            eprint!("\r{}/{}", done, total);
-        }
-    });
-    eprintln!();
-
-    let se_base = sim::std_error(result.baseline, result.games);
-    let se_eng = sim::std_error(result.with_engine, result.games);
-    let diff = result.with_engine - result.baseline;
-    let se_diff = (se_base * se_base + se_eng * se_eng).sqrt();
-
-    println!(
-        "Tanpa bantuan (bot biasa): {:.1}% (+-{:.1})",
-        result.baseline * 100.0,
-        se_base * 100.0
-    );
-    println!(
-        "{}",
-        green(&format!(
-            "Dengan Domins:             {:.1}% (+-{:.1})",
-            result.with_engine * 100.0,
-            se_eng * 100.0
-        ))
-    );
-    println!("Selisih: {:+.1} poin", diff * 100.0);
-    if diff.abs() < 2.0 * se_diff {
-        println!(
-            "{}",
-            yellow("Selisih masih dalam batas kebetulan. Tambah jumlah round.")
-        );
-    }
-    println!("Waktu: {:.0} detik", started.elapsed().as_secs_f64());
 }

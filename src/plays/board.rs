@@ -15,7 +15,7 @@ pub enum PlaceError {
 impl fmt::Display for PlaceError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            PlaceError::DoesNotFit => write!(f, "batu tidak cocok dengan ujung meja"),
+            PlaceError::DoesNotFit => write!(f, "{}", crate::i18n::msg().err_tile_does_not_fit),
         }
     }
 }
@@ -94,7 +94,7 @@ impl Board {
 impl fmt::Display for Board {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self.ends {
-            None => write!(f, "[meja kosong]"),
+            None => write!(f, "{}", crate::i18n::msg().empty_board),
             Some((l, r)) => write!(f, "[{} | {}]", l, r),
         }
     }

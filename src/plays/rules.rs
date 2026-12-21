@@ -47,13 +47,11 @@ impl OpeningRule {
 
     pub fn describe(&self) -> String {
         match self {
-            OpeningRule::Free => "tanpa aturan pembuka".to_string(),
+            OpeningRule::Free => crate::i18n::msg().opening_rule_free.to_string(),
             OpeningRule::MustPlay(t) => {
-                format!("pembuka wajib mengeluarkan {}, yang lain pass", t)
+                crate::i18n::fill(crate::i18n::msg().opening_rule_tile, &[&t.to_string()])
             }
-            OpeningRule::MustPlayDouble => {
-                "pembuka wajib mengeluarkan balak, kalau tidak punya harus pass".to_string()
-            }
+            OpeningRule::MustPlayDouble => crate::i18n::msg().opening_rule_double.to_string(),
         }
     }
 }
@@ -66,9 +64,11 @@ impl FromStr for OpeningRule {
             "bebas" | "free" => Ok(OpeningRule::Free),
             "00" | "0-0" => Tile::new(0, 0)
                 .map(OpeningRule::MustPlay)
-                .ok_or_else(|| "aturan tidak valid".to_string()),
+                .ok_or_else(|| crate::i18n::msg().err_invalid_opening_rule.to_string()),
             "balak" | "double" => Ok(OpeningRule::MustPlayDouble),
-            _ => Err("aturan pembuka harus bebas, 00, atau balak".to_string()),
+            _ => Err(crate::i18n::msg()
+                .err_invalid_opening_rule_options
+                .to_string()),
         }
     }
 }
@@ -94,7 +94,7 @@ impl Variant {
 impl fmt::Display for Variant {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Variant::Standard => write!(f, "biasa"),
+            Variant::Standard => write!(f, "{}", crate::i18n::msg().variant_standard),
             Variant::Spilang => write!(f, "spilang"),
         }
     }
@@ -104,10 +104,16 @@ impl FromStr for Variant {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Variant, String> {
-        match s.trim().to_lowercase().as_str() {
-            "biasa" | "b" => Ok(Variant::Standard),
-            "spilang" | "s" => Ok(Variant::Spilang),
-            _ => Err(crate::i18n::msg().err_variant.to_string()),
+        let value = s.trim().to_lowercase();
+        if value == crate::i18n::msg().variant_standard.to_lowercase()
+            || matches!(value.as_str(), "biasa" | "standard" | "b")
+        {
+            Ok(Variant::Standard)
+        } else {
+            match value.as_str() {
+                "spilang" | "s" => Ok(Variant::Spilang),
+                _ => Err(crate::i18n::msg().err_variant.to_string()),
+            }
         }
     }
 }
