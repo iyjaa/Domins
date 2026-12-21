@@ -37,11 +37,11 @@ pub fn chance_style(value: f64, error: f64, mode: Mode) -> &'static str {
         Mode::Solo => 0.25,
     };
     if value > baseline + 2.0 * error {
-        "1;32" // tebal, huruf hitam, latar hijau terang
+        "1;32" 
     } else if value < baseline - 2.0 * error {
-        "1;33" // tebal, huruf putih, latar merah
+        "1;31" 
     } else {
-        "1;31" // tebal, huruf hitam, latar kuning terang
+        "1;33" 
     }
 }
 
