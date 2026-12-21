@@ -47,11 +47,6 @@ jobs:
             libc: darwin
             target: x86_64-apple-darwin
             runner: macos-15-intel
-          - os: macos
-            arch: aarch64
-            libc: darwin
-            target: aarch64-apple-darwin
-            runner: macos-15
 
     steps:
       - uses: actions/checkout@v4
