@@ -1,0 +1,81 @@
+#!/bin/sh
+set -eu
+
+REPOSITORY="iyjaa/Domins"
+BASE_URL="https://github.com/${REPOSITORY}/releases"
+
+fail() {
+    printf 'install.sh: %s\n' "$*" >&2
+    exit 1
+}
+
+detect_asset() {
+    os=$(uname -s)
+    arch=$(uname -m)
+
+    case "$os" in
+        Linux) platform="linux" ;;
+        Darwin) platform="macos" ;;
+        *) fail "unsupported operating system: $os" ;;
+    esac
+
+    case "$arch" in
+        x86_64|amd64) arch="x86_64" ;;
+        arm64|aarch64) arch="aarch64" ;;
+        *) fail "unsupported architecture: $arch" ;;
+    esac
+
+    asset="domins-${platform}-${arch}.tar.gz"
+}
+
+detect_asset
+
+if [ "$#" -gt 1 ]; then
+    fail "usage: install.sh [release-tag]"
+fi
+
+if [ "$#" -eq 1 ]; then
+    case "$1" in
+        *[!A-Za-z0-9._-]*) fail "invalid release tag: $1" ;;
+    esac
+    case "$1" in
+        v[0-9]*|[0-9]*) release_url="${BASE_URL}/download/$1" ;;
+        *) fail "release tag must start with a version number, optionally prefixed by v" ;;
+    esac
+else
+    release_url="${BASE_URL}/latest/download"
+fi
+
+install_dir=${DOMINS_INSTALL_DIR:-"$HOME/.local/bin"}
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+
+curl --fail --location --silent --show-error \
+    "${release_url}/${asset}" -o "$tmp_dir/$asset" ||
+    fail "could not download $asset; check that a matching GitHub Release exists"
+curl --fail --location --silent --show-error \
+    "${release_url}/SHA256SUMS" -o "$tmp_dir/SHA256SUMS" ||
+    fail "could not download release checksums"
+
+expected=$(awk -v asset="$asset" '$2 == asset { print $1; exit }' "$tmp_dir/SHA256SUMS")
+[ -n "$expected" ] || fail "checksum for $asset is missing from SHA256SUMS"
+
+if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$tmp_dir/$asset" | awk '{ print $1 }')
+elif command -v shasum >/dev/null 2>&1; then
+    actual=$(shasum -a 256 "$tmp_dir/$asset" | awk '{ print $1 }')
+else
+    fail "sha256sum or shasum is required to verify the download"
+fi
+[ "$actual" = "$expected" ] || fail "checksum verification failed for $asset"
+
+tar -xzf "$tmp_dir/$asset" -C "$tmp_dir"
+[ -f "$tmp_dir/domins" ] || fail "release archive does not contain the domins binary"
+
+mkdir -p "$install_dir"
+install -m 755 "$tmp_dir/domins" "$install_dir/domins"
+printf 'Installed domins to %s/domins\n' "$install_dir"
+case ":$PATH:" in
+    *":$install_dir:"*) ;;
+    *) printf 'Add %s to your PATH to run domins from any directory.\n' "$install_dir" ;;
+esac

@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: x86_64
+            target: x86_64-unknown-linux-gnu
+            runner: ubuntu-latest
+          - os: linux
+            arch: aarch64
+            target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+          - os: macos
+            arch: x86_64
+            target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - os: macos
+            arch: aarch64
+            target: aarch64-apple-darwin
+            runner: macos-15-arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --locked --target "${{ matrix.target }}"
+      - name: Package binary
+        run: |
+          cp "target/${{ matrix.target }}/release/domins" domins
+          tar -czf "domins-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" domins
+      - uses: actions/upload-artifact@v4
+        with:
+          name: domins-${{ matrix.os }}-${{ matrix.arch }}
+          path: domins-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish release assets
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate checksums and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum domins-*.tar.gz > SHA256SUMS
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --generate-notes
+          gh release upload "$TAG" domins-*.tar.gz SHA256SUMS --clobber
