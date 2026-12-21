@@ -64,5 +64,6 @@ jobs:
         run: |
           cd dist
           sha256sum domins-*.tar.gz > SHA256SUMS
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --generate-notes
-          gh release upload "$TAG" domins-*.tar.gz SHA256SUMS --clobber
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --generate-notes
+          gh release upload "$TAG" domins-*.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
