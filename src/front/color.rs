@@ -1,6 +1,6 @@
 use crate::mode::Mode;
 
-/// Membungkus teks dengan kode warna. Matikan dengan NO_COLOR=1.
+/// Wraps text in a color code. Disable with NO_COLOR=1.
 pub fn paint(code: &str, text: &str) -> String {
     if std::env::var_os("NO_COLOR").is_some() {
         text.to_string()
@@ -29,8 +29,8 @@ pub fn bold(t: &str) -> String {
     paint("1", t)
 }
 
-/// Kode warna untuk blok peluang menang: latar hijau, kuning, atau merah
-/// menurut perbandingan dengan peluang rata-rata (25% solo, 50% duo).
+/// Color code for the win-chance block: green, yellow, or red background
+/// depending on its comparison with the average chance (25% solo, 50% duo).
 pub fn chance_style(value: f64, error: f64, mode: Mode) -> &'static str {
     let baseline = match mode {
         Mode::Duo => 0.5,

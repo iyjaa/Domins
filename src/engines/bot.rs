@@ -6,16 +6,16 @@ use crate::tile::Tile;
 use std::fmt;
 use std::str::FromStr;
 
-/// Jumlah titik seluruh 28 batu.
+/// Total pips across all 28 tiles.
 const TOTAL_PIPS: i32 = 168;
-/// Tiap angka ada di 7 batu (balak dihitung sekali).
+/// Each number appears on 7 tiles (doubles are counted once).
 const TILES_PER_NUMBER: u8 = 7;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Policy {
-    /// Selalu membuang batu bertitik terbanyak.
+    /// Always plays the tile with the highest pip count.
     Greedy,
-    /// Seperti Greedy, tapi menimbang untung rugi menutup meja.
+    /// Like Greedy, but considers the costs and benefits of blocking the board.
     LockAware,
 }
 
@@ -40,18 +40,18 @@ impl FromStr for Policy {
     }
 }
 
-/// Yang boleh dilihat pemain saat memilih langkah.
-/// Isi tangan pemain lain tidak boleh dibaca, hanya jumlah batunya.
+/// Information available to a player when choosing a move.
+/// Other players' hands are hidden; only their tile counts are visible.
 pub struct View<'a> {
     pub board: Board,
     pub me: Player,
     pub hands: &'a [Vec<Tile>; 4],
-    /// Per angka: berapa batu bermuatan angka itu yang sudah keluar.
+    /// Number of played tiles containing each number.
     pub played_count: [u8; 7],
     pub played_pips: u32,
 }
 
-/// Mencatat satu batu yang keluar.
+/// Records a played tile.
 pub fn note_played(count: &mut [u8; 7], pips: &mut u32, tile: Tile) {
     count[tile.low() as usize] += 1;
     if !tile.is_double() {
@@ -60,7 +60,7 @@ pub fn note_played(count: &mut [u8; 7], pips: &mut u32, tile: Tile) {
     *pips += tile.pips() as u32;
 }
 
-/// Ringkasan batu yang sudah keluar di sebuah permainan.
+/// Summary of tiles played in a game.
 pub fn played_summary(state: &GameState) -> ([u8; 7], u32) {
     let mut count = [0u8; 7];
     let mut pips = 0u32;
@@ -84,7 +84,7 @@ pub fn choose(
     }
 }
 
-/// Keluarkan batu dengan titik terbanyak, seri dipilih acak.
+/// Plays the tile with the highest pip count, breaking ties randomly.
 fn pick_greedy(moves: &[(Tile, Side)], rng: &mut Rng) -> Option<(Tile, Side)> {
     let (&first, rest) = moves.split_first()?;
     let mut best = first;
@@ -110,8 +110,8 @@ fn pick_lock_aware(view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option
     let own = &view.hands[view.me.index()];
     let own_pips: i32 = own.iter().map(|t| t.pips() as i32).sum();
 
-    // Perkiraan titik sisa tiap lawan, hanya dari informasi publik:
-    // titik yang belum terlihat dibagi rata menurut jumlah batu mereka.
+    // Estimate each opponent's remaining pips using only public information:
+    // unseen pips are distributed evenly according to their tile counts.
     let mut other_tiles = 0usize;
     for p in Player::all() {
         if p != view.me {
@@ -148,7 +148,7 @@ fn pick_lock_aware(view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option
         let mut score = tile.pips() as f64;
 
         if own.len() == 1 {
-            score += 1000.0; // batu terakhir: langsung menang
+            score += 1000.0; // Last tile: immediate win.
         } else {
             let mut count = view.played_count;
             let mut pips = view.played_pips;
@@ -161,9 +161,9 @@ fn pick_lock_aware(view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option
             };
             if locked {
                 if (my_after as f64) < min_other {
-                    score += 100.0; // menutup meja menguntungkanku
+                    score += 100.0; // Blocking the board benefits me.
                 } else {
-                    score -= 100.0; // menutup meja merugikanku
+                    score -= 100.0; // Blocking the board hurts me.
                 }
             }
         }
@@ -194,7 +194,7 @@ mod tests {
         [mine, vec![t(1, 1)], vec![t(2, 2)], vec![t(3, 3)]]
     }
 
-    /// Angka 4 sudah keluar 6 batu, jadi satu lagi akan mematikannya.
+    /// Six tiles containing 4 have been played, so one more will block it.
     fn view(board: Board, hands: &[Vec<Tile>; 4], pips: u32) -> View<'_> {
         View {
             board,
@@ -205,14 +205,14 @@ mod tests {
         }
     }
 
-    fn papan() -> Board {
+    fn empty_board() -> Board {
         let mut b = Board::new();
-        b.place(t(0, 4), Side::Left).unwrap(); // ujung 0 | 4
+        b.place(t(0, 4), Side::Left).unwrap(); // Ends: 0 | 4.
         b
     }
 
     #[test]
-    fn greedy_memilih_titik_terbanyak() {
+    fn greedy_picks_highest_pip_tile() {
         let mut rng = Rng::new(1);
         let h = hands(vec![t(0, 1), t(5, 5)]);
         let v = view(Board::new(), &h, 0);
@@ -224,13 +224,13 @@ mod tests {
     }
 
     #[test]
-    fn sadar_kunci_menghindari_kunci_saat_titik_besar() {
+    fn lock_aware_avoids_blocking_with_high_pips() {
         let h = hands(vec![t(0, 4), t(6, 6)]);
-        let b = papan();
+        let b = empty_board();
         let v = view(b, &h, 148);
         let moves = b.legal_moves(&h[0]);
         let mut rng = Rng::new(1);
-        // Kiri membuat 4 | 4 (terkunci) dengan sisa 6-6 yang berat. Kanan aman.
+        // Left creates a blocked 4 | 4 with the high-pip 6-6 remaining. Right is safe.
         assert_eq!(
             choose(Policy::LockAware, &v, &moves, &mut rng),
             Some((t(0, 4), Side::Right))
@@ -238,13 +238,13 @@ mod tests {
     }
 
     #[test]
-    fn sadar_kunci_mengunci_saat_titik_kecil() {
+    fn lock_aware_blocks_with_low_pips() {
         let h = hands(vec![t(0, 4), t(0, 0)]);
-        let b = papan();
+        let b = empty_board();
         let v = view(b, &h, 100);
         let moves = b.legal_moves(&h[0]);
         let mut rng = Rng::new(1);
-        // Sisa hanya 0-0 (titik 0), jadi menutup meja menguntungkan.
+        // Only 0-0 (0 pips) remains, so blocking the board is beneficial.
         assert_eq!(
             choose(Policy::LockAware, &v, &moves, &mut rng),
             Some((t(0, 4), Side::Left))
@@ -252,7 +252,7 @@ mod tests {
     }
 
     #[test]
-    fn catatan_batu_keluar() {
+    fn tracks_played_tiles() {
         let mut count = [0u8; 7];
         let mut pips = 0u32;
         note_played(&mut count, &mut pips, t(4, 4));
@@ -262,7 +262,7 @@ mod tests {
     }
 
     #[test]
-    fn baca_kebijakan() {
+    fn parses_policy() {
         assert_eq!("greedy".parse::<Policy>(), Ok(Policy::Greedy));
         assert_eq!("Kunci".parse::<Policy>(), Ok(Policy::LockAware));
         assert!("acak".parse::<Policy>().is_err());

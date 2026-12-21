@@ -8,7 +8,7 @@ use crate::player::Player;
 use crate::rng::time_seed;
 use crate::state::GameState;
 
-/// Membaca sisa batu satu pemain: daftar batu, atau total titik dengan awalan t.
+/// Parses one player's remaining tiles: a tile list or a pip total prefixed with t.
 pub fn parse_remaining(line: &str, k: &Knowledge, expected: usize) -> Result<u32, String> {
     let lower = line.trim().to_lowercase();
     if let Some(rest) = lower.strip_prefix('t') {
@@ -72,7 +72,7 @@ pub fn ask_blocked_pips(state: &GameState, mode: Mode) -> Option<[u32; 4]> {
     Some(pips)
 }
 
-/// Analisis saat kartu diadu: dari jumlah batu tiap pemain dan batu yang belum keluar.
+/// Analysis when the game is blocked: based on each player's tile count and unseen tiles.
 pub fn show_analysis(state: &GameState, mode: Mode) {
     let a = endgame::analyze(state, mode, 3000, time_seed());
     println!("{}", cyan(&format!("Titikmu: {}", a.my_pips)));

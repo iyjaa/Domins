@@ -1,9 +1,9 @@
-/// Pengacak sederhana (xorshift64*). Cukup untuk simulasi, bukan untuk keamanan.
+/// Simple xorshift64* pseudorandom generator. Suitable for simulations, not security.
 pub struct Rng(u64);
 
 impl Rng {
     pub fn new(seed: u64) -> Rng {
-        // Seed 0 membuat xorshift macet, jadi diganti.
+        // A zero seed causes xorshift to get stuck, so replace it.
         Rng(if seed == 0 {
             0x9E37_79B9_7F4A_7C15
         } else {
@@ -20,7 +20,7 @@ impl Rng {
         x.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
 
-    /// Angka acak dari 0 sampai n-1. Kalau n = 0 hasilnya 0.
+    /// Returns a random number from 0 to n-1. Returns 0 when n = 0.
     pub fn below(&mut self, n: usize) -> usize {
         if n == 0 {
             return 0;
@@ -36,7 +36,7 @@ impl Rng {
     }
 }
 
-/// Seed dari jam, supaya tiap sesi berbeda.
+/// Returns a time-based seed so each session differs.
 pub fn time_seed() -> u64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     match SystemTime::now().duration_since(UNIX_EPOCH) {
@@ -50,7 +50,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn seed_sama_urutan_sama() {
+    fn same_seed_produces_same_sequence() {
         let mut a = Rng::new(42);
         let mut b = Rng::new(42);
         for _ in 0..10 {
@@ -59,7 +59,7 @@ mod tests {
     }
 
     #[test]
-    fn below_selalu_dalam_rentang() {
+    fn below_is_always_in_range() {
         let mut r = Rng::new(1);
         for _ in 0..1000 {
             assert!(r.below(7) < 7);
@@ -68,7 +68,7 @@ mod tests {
     }
 
     #[test]
-    fn shuffle_tidak_menghilangkan_isi() {
+    fn shuffle_preserves_contents() {
         let mut r = Rng::new(5);
         let mut v: Vec<u32> = (0..28).collect();
         r.shuffle(&mut v);

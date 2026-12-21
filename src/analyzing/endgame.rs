@@ -5,30 +5,30 @@ use crate::player::Player;
 use crate::rng::Rng;
 use crate::state::GameState;
 
-/// Kesimpulan saat meja terkunci dan kartu diadu.
+/// Conclusion when the board is blocked and hands are compared.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Verdict {
-    /// Titik terkecil lawan pun masih di atas titikmu.
+    /// Even the opponent with the fewest pips has more than you.
     SureWin,
-    /// Ada lawan yang titiknya pasti lebih kecil.
+    /// An opponent is certain to have fewer pips.
     SureLoss,
-    /// Belum pasti. Isinya perkiraan peluang menang (0.0 sampai 1.0).
+    /// Uncertain. Contains the estimated win chance (0.0 to 1.0).
     Chance(f64),
-    /// Data tidak konsisten, tidak bisa diperkirakan.
+    /// Data is inconsistent and cannot be estimated.
     Unknown,
 }
 
 #[derive(Clone, Debug)]
 pub struct Analysis {
     pub my_pips: u32,
-    /// Per pemain: titik terkecil dan terbesar yang mungkin.
+    /// Minimum and maximum possible pips for each player.
     pub bounds: [(u32, u32); 4],
     pub remaining: [usize; 4],
     pub verdict: Verdict,
 }
 
-/// Titik terkecil dan terbesar yang mungkin untuk pemain ini:
-/// jumlah n batu terkecil dan n batu terbesar yang boleh ia pegang.
+/// Minimum and maximum possible pips for this player:
+/// the sums of the n lowest- and highest-pip tiles they could hold.
 fn pip_bounds(k: &Knowledge, p: Player) -> (u32, u32) {
     let n = k.remaining(p);
     let mut pips: Vec<u32> = k
@@ -42,13 +42,13 @@ fn pip_bounds(k: &Knowledge, p: Player) -> (u32, u32) {
     (lo, hi)
 }
 
-/// Kesimpulan pasti dari batas saja, tanpa mengacak.
+/// Determines a certain outcome from bounds alone, without sampling.
 fn bounds_verdict(mode: Mode, bounds: &[(u32, u32); 4]) -> Option<Verdict> {
     let me = Player::ME;
     let mine = bounds[me.index()].0;
 
     let mut opponents_all_above = true;
-    let mut team_low = u32::MAX; // titik terkecil yang mungkin di pihakmu
+    let mut team_low = u32::MAX; // Lowest possible pip total on your team.
     for p in Player::all() {
         let (lo, _) = bounds[p.index()];
         if mode.allies(me, p) {
@@ -68,7 +68,7 @@ fn bounds_verdict(mode: Mode, bounds: &[(u32, u32); 4]) -> Option<Verdict> {
     None
 }
 
-/// Memperkirakan peluang menang dengan mengacak pembagian batu lawan.
+/// Estimates the win chance by sampling opponents' tile distributions.
 fn estimate(state: &GameState, k: &Knowledge, mode: Mode, samples: usize, seed: u64) -> Verdict {
     let mut rng = Rng::new(seed);
     let mut total = 0.0;
@@ -133,33 +133,33 @@ mod tests {
     }
 
     #[test]
-    fn batas_pasti_menang() {
+    fn bounds_prove_a_sure_win() {
         let bounds = [(15, 15), (30, 50), (36, 60), (30, 55)];
         assert_eq!(bounds_verdict(Mode::Solo, &bounds), Some(Verdict::SureWin));
         assert_eq!(bounds_verdict(Mode::Duo, &bounds), Some(Verdict::SureWin));
     }
 
     #[test]
-    fn batas_pasti_kalah_solo() {
+    fn bounds_prove_a_sure_loss_in_solo_mode() {
         let bounds = [(15, 15), (3, 10), (20, 40), (30, 55)];
         assert_eq!(bounds_verdict(Mode::Solo, &bounds), Some(Verdict::SureLoss));
     }
 
     #[test]
-    fn batas_duo_memperhitungkan_teman() {
-        // Teman bisa saja bertitik 3, jadi lawan dengan titik maksimum 10 belum pasti menang.
-        let belum_pasti = [(15, 15), (3, 10), (3, 30), (30, 55)];
-        assert_eq!(bounds_verdict(Mode::Duo, &belum_pasti), None);
-        // Teman paling kecil 12, sedangkan lawan P1 pasti di bawah 12.
-        let pasti_kalah = [(15, 15), (3, 10), (12, 30), (30, 55)];
+    fn duo_bounds_account_for_partner() {
+        // Your partner could have 3 pips, so an opponent with at most 10 is not a certain winner.
+        let uncertain_bounds = [(15, 15), (3, 10), (3, 30), (30, 55)];
+        assert_eq!(bounds_verdict(Mode::Duo, &uncertain_bounds), None);
+        // Your partner has at least 12 pips, while P1 is certainly below 12.
+        let losing_bounds = [(15, 15), (3, 10), (12, 30), (30, 55)];
         assert_eq!(
-            bounds_verdict(Mode::Duo, &pasti_kalah),
+            bounds_verdict(Mode::Duo, &losing_bounds),
             Some(Verdict::SureLoss)
         );
     }
 
     #[test]
-    fn meja_terkunci_titik_kecil_pasti_menang() {
+    fn low_pip_total_wins_when_board_is_blocked() {
         let hand = vec![
             t(0, 0),
             t(0, 1),

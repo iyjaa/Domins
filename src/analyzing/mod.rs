@@ -1,4 +1,4 @@
-//! Menyimpulkan keadaan permainan dan menghitung peluang.
+//! Infers game states and calculates chances.
 pub mod endgame;
 pub mod hand_score;
 pub mod knowledge;

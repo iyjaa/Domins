@@ -27,7 +27,7 @@ pub fn parse_sim_args(args: &[String]) -> Result<SimConfig, String> {
     })
 }
 
-/// cargo run --release -- sim [duo|solo] [round] [dunia] [engine] [lawan]
+/// cargo run --release -- sim [duo|solo] [round] [worlds] [engine] [opponents]
 pub fn run_sim(args: &[String]) {
     let cfg = match parse_sim_args(args) {
         Ok(c) => c,

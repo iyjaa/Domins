@@ -19,8 +19,8 @@ pub enum Command {
     Play(Tile, Option<Side>),
 }
 
-/// Membaca satu baris. None = input berakhir (Ctrl+D) atau error serius.
-/// Karakter aneh dari keyboard HP tidak membuat program berhenti.
+/// Reads one line. None means input ended (Ctrl+D) or a serious error occurred.
+/// Unexpected characters from a phone keyboard do not stop the program.
 pub fn read_line(prompt: &str) -> Option<String> {
     print!("{}", bold(prompt));
     let _ = io::stdout().flush();
@@ -52,7 +52,7 @@ pub fn is_single_digit(s: &str) -> bool {
     s.len() == 1 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Membaca daftar batu. Angka tunggal berurutan dipasangkan ("3 4" = 3-4).
+/// Parses a list of tiles. Adjacent single digits are paired ("3 4" = 3-4).
 pub fn parse_tiles(line: &str) -> Result<Vec<Tile>, String> {
     let tokens: Vec<&str> = line.split_whitespace().collect();
     let mut tiles = Vec::new();
@@ -97,7 +97,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
         "rekomendasi" | "r" => Ok(Command::Recommend),
         "belum" | "b" => Ok(Command::Unseen),
         _ => {
-            // "3b" = batu angka 3 yang belum keluar
+            // "3b" = any unplayed tile containing 3.
             if let Some(digits) = lower.strip_suffix('b') {
                 if let Ok(n) = digits.parse::<u8>() {
                     return if n <= 6 {
@@ -107,7 +107,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
                     };
                 }
             }
-            // Batu: "3-4", "34", "3.4", atau "3 4" (dua angka dipisah spasi).
+            // Tiles: "3-4", "34", "3.4", or "3 4" (two numbers separated by a space).
             let (tile, rest): (Tile, &[&str]) =
                 if is_single_digit(first) && tokens.len() >= 2 && is_single_digit(tokens[1]) {
                     let joined = format!("{}{}", first, tokens[1]);
@@ -175,7 +175,7 @@ pub fn ask_hand() -> Option<Vec<Tile>> {
                 continue;
             }
         };
-        // GameState::new sekaligus memeriksa jumlah dan batu dobel.
+        // GameState::new also validates the count and duplicate tiles.
         match GameState::new(&tiles, Player::ME) {
             Ok(_) => return Some(tiles),
             Err(e) => error(&e),

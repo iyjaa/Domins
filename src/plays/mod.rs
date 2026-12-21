@@ -1,4 +1,4 @@
-//! Data dan aturan permainan gaple.
+//! Data and rules for the domino game.
 pub mod board;
 pub mod mode;
 pub mod moves;

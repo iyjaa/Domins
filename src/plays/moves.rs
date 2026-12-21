@@ -10,7 +10,7 @@ pub enum Action {
     Pass,
 }
 
-/// Satu baris di riwayat: siapa melakukan apa.
+/// One history entry: who did what.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Move {
     pub player: Player,
@@ -46,17 +46,17 @@ impl Move {
     fn text(&self, who: &str) -> String {
         match self.action {
             Action::Play(tile, side) => {
-                let sisi = match side {
+                let side_name = match side {
                     Side::Left => "kiri",
                     Side::Right => "kanan",
                 };
-                format!("{} mengeluarkan {} ({})", who, tile, sisi)
+                format!("{} mengeluarkan {} ({})", who, tile, side_name)
             }
             Action::Pass => format!("{} pass", who),
         }
     }
 
-    /// Kalimat dengan nama pemain sesuai mode (teman hanya ada di duo).
+    /// Sentence using the player name for the current mode (partner appears only in duo).
     pub fn describe(&self, mode: Mode) -> String {
         self.text(&mode.label(self.player))
     }
@@ -81,26 +81,26 @@ mod tests {
     }
 
     #[test]
-    fn teks_langkah_main() {
+    fn formats_play_move() {
         let m = Move::play(p(1), t(3, 5), Side::Left);
         assert_eq!(m.to_string(), "P2 mengeluarkan 3-5 (kiri)");
     }
 
     #[test]
-    fn teks_langkah_pass() {
+    fn formats_pass_move() {
         let m = Move::pass(p(2));
         assert_eq!(m.to_string(), "P3 pass");
     }
 
     #[test]
-    fn pass_tidak_punya_batu() {
+    fn pass_has_no_tile() {
         let m = Move::pass(Player::ME);
         assert!(m.is_pass());
         assert_eq!(m.tile(), None);
     }
 
     #[test]
-    fn nama_pemain_mengikuti_mode() {
+    fn player_label_depends_on_mode() {
         let m = Move::pass(p(2));
         assert_eq!(m.describe(Mode::Duo), "P3 (teman) pass");
         assert_eq!(m.describe(Mode::Solo), "P3 pass");

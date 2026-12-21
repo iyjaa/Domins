@@ -3,24 +3,24 @@ use crate::mode::Mode;
 use crate::player::Player;
 use crate::rng::Rng;
 use crate::rules::OpeningRule;
-use crate::sim::{SimConfig, play_game};
+use crate::sim::{play_game, SimConfig};
 use crate::tile::Tile;
 
-/// Perkiraan kekuatan satu set batu di awal ronde.
+/// Estimated strength of a hand at the start of a round.
 #[derive(Clone, Copy, Debug)]
 pub struct HandScore {
-    /// Perkiraan peluang menang, 0.0 sampai 1.0.
+    /// Estimated win chance, from 0.0 to 1.0.
     pub chance: f64,
-    /// Peluang menang rata-rata tanpa melihat batu (25% solo, 50% duo).
+    /// Average win chance without seeing the tiles (25% solo, 50% duo).
     pub baseline: f64,
-    /// Galat baku perkiraan.
+    /// Standard error of the estimate.
     pub error: f64,
     pub samples: usize,
 }
 
-/// Memperkirakan peluang menang dari batu di tanganmu. Batu lawan diacak,
-/// lalu satu ronde penuh dimainkan bot sadar kunci untuk semua pemain.
-/// Mengembalikan None kalau batu atau pembukanya tidak masuk akal.
+/// Estimates the win chance from your hand. Opponents' tiles are sampled,
+/// then a full round is played with lock-aware bots for all players.
+/// Returns None if the hand or opening move is invalid.
 pub fn hand_chance(
     hand: &[Tile],
     first: Player,
@@ -38,8 +38,8 @@ pub fn hand_chance(
         }
     }
 
-    // Kalau pembuka wajib memegang batu tertentu (0-0) dan pembukanya bukan kamu,
-    // batu itu pasti ada di tangan pembuka, dan tidak mungkin ada di tanganmu.
+    // If the opening requires a specific tile (0-0) and another player starts,
+    // that tile must be in their hand and cannot be in yours.
     let forced: Option<Tile> = match rule {
         OpeningRule::MustPlay(t) if first != Player::ME => Some(t),
         _ => None,
@@ -115,7 +115,7 @@ mod tests {
         Tile::new(x, y).unwrap()
     }
 
-    fn tangan() -> Vec<Tile> {
+    fn sample_hand() -> Vec<Tile> {
         vec![
             t(0, 1),
             t(1, 1),
@@ -128,42 +128,85 @@ mod tests {
     }
 
     #[test]
-    fn peluang_dalam_rentang() {
+    fn chance_is_within_range() {
         for mode in [Mode::Duo, Mode::Solo] {
-            let s = hand_chance(&tangan(), Player::ME, mode, OpeningRule::Free, 200, 5).unwrap();
+            let s =
+                hand_chance(&sample_hand(), Player::ME, mode, OpeningRule::Free, 200, 5).unwrap();
             assert!((0.0..=1.0).contains(&s.chance));
             assert_eq!(s.samples, 200);
         }
     }
 
     #[test]
-    fn seed_sama_hasil_sama() {
-        let a = hand_chance(&tangan(), Player::ME, Mode::Solo, OpeningRule::Free, 100, 9).unwrap();
-        let b = hand_chance(&tangan(), Player::ME, Mode::Solo, OpeningRule::Free, 100, 9).unwrap();
+    fn same_seed_produces_same_results() {
+        let a = hand_chance(
+            &sample_hand(),
+            Player::ME,
+            Mode::Solo,
+            OpeningRule::Free,
+            100,
+            9,
+        )
+        .unwrap();
+        let b = hand_chance(
+            &sample_hand(),
+            Player::ME,
+            Mode::Solo,
+            OpeningRule::Free,
+            100,
+            9,
+        )
+        .unwrap();
         assert_eq!(a.chance, b.chance);
     }
 
     #[test]
-    fn tangan_tidak_valid_ditolak() {
-        let enam = tangan()[..6].to_vec();
-        assert!(hand_chance(&enam, Player::ME, Mode::Solo, OpeningRule::Free, 10, 1).is_none());
-        let mut dobel = tangan();
-        dobel[1] = dobel[0];
-        assert!(hand_chance(&dobel, Player::ME, Mode::Solo, OpeningRule::Free, 10, 1).is_none());
+    fn rejects_invalid_hands() {
+        let six_tiles = sample_hand()[..6].to_vec();
+        assert!(
+            hand_chance(&six_tiles, Player::ME, Mode::Solo, OpeningRule::Free, 10, 1).is_none()
+        );
+        let mut duplicate_tiles = sample_hand();
+        duplicate_tiles[1] = duplicate_tiles[0];
+        assert!(hand_chance(
+            &duplicate_tiles,
+            Player::ME,
+            Mode::Solo,
+            OpeningRule::Free,
+            10,
+            1
+        )
+        .is_none());
     }
 
     #[test]
-    fn pembuka_wajib_batu_tertentu() {
-        let nol = t(0, 0);
-        let aturan = OpeningRule::MustPlay(nol);
-        let mut punya = tangan();
-        punya[0] = nol; // ganti 0-1 dengan 0-0
-        let p1 = Player::all()[1];
-        // Kamu memegang 0-0 tapi pembukanya orang lain: mustahil.
-        assert!(hand_chance(&punya, p1, Mode::Solo, aturan, 10, 1).is_none());
-        // Kamu tidak memegang 0-0 dan pembukanya orang lain: wajar.
-        assert!(hand_chance(&tangan(), p1, Mode::Solo, aturan, 20, 1).is_some());
-        // Kamu memegang 0-0 dan kamu pembukanya: wajar.
-        assert!(hand_chance(&punya, Player::ME, Mode::Solo, aturan, 20, 1).is_some());
+    fn required_opening_tile_is_assigned_correctly() {
+        let zero_zero = t(0, 0);
+        let rule = OpeningRule::MustPlay(zero_zero);
+        let mut hand_with_required_tile = sample_hand();
+        hand_with_required_tile[0] = zero_zero; // replace 0-1 with 0-0
+        let first_player = Player::all()[1];
+        // You hold 0-0 but another player starts: impossible.
+        assert!(hand_chance(
+            &hand_with_required_tile,
+            first_player,
+            Mode::Solo,
+            rule,
+            10,
+            1
+        )
+        .is_none());
+        // You do not hold 0-0 and another player starts: valid.
+        assert!(hand_chance(&sample_hand(), first_player, Mode::Solo, rule, 20, 1).is_some());
+        // You hold 0-0 and start: valid.
+        assert!(hand_chance(
+            &hand_with_required_tile,
+            Player::ME,
+            Mode::Solo,
+            rule,
+            20,
+            1
+        )
+        .is_some());
     }
 }

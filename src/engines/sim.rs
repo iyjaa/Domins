@@ -18,11 +18,11 @@ pub struct SimConfig {
     pub rule: OpeningRule,
     pub games: usize,
     pub mode: Mode,
-    /// Jumlah dunia acak per keputusan engine.
+    /// Number of sampled worlds per engine decision.
     pub worlds: usize,
-    /// Cara engine memodelkan pemain lain.
+    /// How the engine models other players.
     pub engine_policy: Policy,
-    /// Cara tiga pemain lain (dan P0 pembanding) benar-benar bermain.
+    /// How the three other players (and baseline P0) actually play.
     pub opponent_policy: Policy,
     pub seed: u64,
 }
@@ -30,13 +30,13 @@ pub struct SimConfig {
 #[derive(Clone, Copy, Debug)]
 pub struct SimResult {
     pub games: usize,
-    /// Rata-rata nilai (menang 1, seri 0.5) saat P0 bermain seperti bot biasa.
+    /// Average score (win 1, tie 0.5) when P0 plays like a regular bot.
     pub baseline: f64,
-    /// Rata-rata nilai saat P0 dibantu engine.
+    /// Average score when P0 is assisted by the engine.
     pub with_engine: f64,
 }
 
-/// Galat baku perkiraan untuk rata-rata p dari n ronde.
+/// Standard error estimate for mean p across n rounds.
 pub fn std_error(p: f64, n: usize) -> f64 {
     if n == 0 {
         0.0
@@ -78,7 +78,7 @@ fn bot_action(
     }
 }
 
-/// Memainkan satu ronde penuh dan mengembalikan nilainya untuk P0.
+/// Plays a full round and returns its score for P0.
 pub(crate) fn play_game(
     cfg: &SimConfig,
     deal: &Hands,
@@ -166,7 +166,7 @@ pub(crate) fn play_game(
     cfg.mode.value(Player::ME, finish)
 }
 
-/// Menjalankan simulasi. `on_progress(selesai, total)` dipanggil tiap ronde.
+/// Runs a simulation. Calls `on_progress(completed, total)` after each round.
 pub fn run<F: FnMut(usize, usize)>(cfg: &SimConfig, mut on_progress: F) -> SimResult {
     let mut rng = Rng::new(cfg.seed);
     let mut base = 0.0;
@@ -201,14 +201,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn simulasi_dengan_aturan_pembuka() {
+    fn simulation_with_opening_rules() {
         for rule in [
             OpeningRule::MustPlayDouble,
             OpeningRule::MustPlay(Tile::new(0, 0).unwrap()),
         ] {
             let cfg = SimConfig {
                 rule,
-                ..kecil(Mode::Solo)
+                ..small_config(Mode::Solo)
             };
             let r = run(&cfg, |_, _| {});
             assert!((0.0..=1.0).contains(&r.baseline));
@@ -216,7 +216,7 @@ mod tests {
         }
     }
 
-    fn kecil(mode: Mode) -> SimConfig {
+    fn small_config(mode: Mode) -> SimConfig {
         SimConfig {
             rule: OpeningRule::Free,
             games: 6,
@@ -229,7 +229,7 @@ mod tests {
     }
 
     #[test]
-    fn pembagian_batu_lengkap() {
+    fn deals_all_tiles() {
         let mut rng = Rng::new(9);
         let hands = deal(&mut rng);
         for h in &hands {
@@ -243,9 +243,9 @@ mod tests {
     }
 
     #[test]
-    fn simulasi_selesai_dan_nilai_wajar() {
+    fn simulation_finishes_with_reasonable_values() {
         for mode in [Mode::Duo, Mode::Solo] {
-            let r = run(&kecil(mode), |_, _| {});
+            let r = run(&small_config(mode), |_, _| {});
             assert_eq!(r.games, 6);
             assert!((0.0..=1.0).contains(&r.baseline));
             assert!((0.0..=1.0).contains(&r.with_engine));
@@ -253,9 +253,9 @@ mod tests {
     }
 
     #[test]
-    fn seed_sama_hasil_sama() {
-        let a = run(&kecil(Mode::Solo), |_, _| {});
-        let b = run(&kecil(Mode::Solo), |_, _| {});
+    fn same_seed_produces_same_results() {
+        let a = run(&small_config(Mode::Solo), |_, _| {});
+        let b = run(&small_config(Mode::Solo), |_, _| {});
         assert_eq!(a.baseline, b.baseline);
         assert_eq!(a.with_engine, b.with_engine);
     }
