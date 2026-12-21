@@ -89,7 +89,6 @@ jobs:
 
       - name: Build
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_ROOT }}
           CXXSTDLIB: c++_static
         run: cargo ndk -t arm64-v8a build --release --locked
 
