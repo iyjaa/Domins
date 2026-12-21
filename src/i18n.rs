@@ -515,8 +515,8 @@ where
 }
 
 pub fn configure_cli(mut command: clap::Command) -> clap::Command {
-    let m = msg();
-    let help_template = help_template();
+    let m = &EN;
+    let help_template = help_template(m);
     command = command
         .about(m.cli_about)
         .help_template(help_template.clone())
@@ -608,11 +608,10 @@ fn help_arg(messages: &Messages) -> clap::Arg {
         .help(messages.cli_help)
 }
 
-fn help_template() -> String {
-    let m = msg();
+fn help_template(messages: &Messages) -> String {
     format!(
         "{{about-with-newline}}{}: {{usage}}\n\n{{all-args}}\n",
-        m.cli_usage_heading
+        messages.cli_usage_heading
     )
 }
 
@@ -625,4 +624,29 @@ pub fn fill(template: &str, args: &[&str]) -> String {
         result = result.replacen("{}", arg, 1);
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::Cli;
+    use clap::CommandFactory;
+
+    #[test]
+    fn cli_help_is_english_when_game_language_is_indonesian() {
+        set_lang(Lang::Id);
+        let mut command = configure_cli(Cli::command());
+        let mut help = command.render_help().to_string();
+        for subcommand in command.get_subcommands_mut() {
+            help.push_str(&subcommand.render_help().to_string());
+        }
+
+        assert!(help.contains("Usage:"));
+        assert!(help.contains("Options:"));
+        assert!(help.contains("Start an interactive game"));
+        assert!(help.contains("Run a simulation"));
+        assert!(!help.contains("Penggunaan"));
+        assert!(!help.contains("Opsi"));
+        assert!(!help.contains("Bahasa tampilan"));
+    }
 }
