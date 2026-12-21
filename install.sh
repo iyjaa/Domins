@@ -13,16 +13,31 @@ detect_asset() {
     os=$(uname -s)
     arch=$(uname -m)
 
-    case "$os" in
-        Linux) platform="linux" ;;
-        Darwin) platform="macos" ;;
-        *) fail "unsupported operating system: $os" ;;
-    esac
-
     case "$arch" in
         x86_64|amd64) arch="x86_64" ;;
         arm64|aarch64) arch="aarch64" ;;
         *) fail "unsupported architecture: $arch" ;;
+    esac
+
+    # --- Termux dulu, karena uname -s di Termux = "Linux" ---
+    if [ -n "${TERMUX_VERSION:-}" ] || [ -d "/data/data/com.termux" ]; then
+        [ "$arch" = "aarch64" ] || fail "Termux: only aarch64 is supported currently"
+        platform="termux"
+        asset="domins-${platform}-${arch}.tar.gz"
+        return
+    fi
+
+    case "$os" in
+        Linux)
+            # Alpine = musl
+            if [ -f /etc/alpine-release ]; then
+                platform="alpine"
+            else
+                platform="linux"
+            fi
+            ;;
+        Darwin) platform="macos" ;;
+        *) fail "unsupported operating system: $os" ;;
     esac
 
     asset="domins-${platform}-${arch}.tar.gz"

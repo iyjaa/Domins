@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,41 +17,111 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Linux (glibc)
           - os: linux
             arch: x86_64
+            libc: gnu
             target: x86_64-unknown-linux-gnu
             runner: ubuntu-latest
           - os: linux
             arch: aarch64
+            libc: gnu
             target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
+
+          # Alpine (musl static)
+          - os: alpine
+            arch: x86_64
+            libc: musl
+            target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+          - os: alpine
+            arch: aarch64
+            libc: musl
+            target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+
+          # macOS
           - os: macos
             arch: x86_64
+            libc: darwin
             target: x86_64-apple-darwin
             runner: macos-15-intel
           - os: macos
             arch: aarch64
+            libc: darwin
             target: aarch64-apple-darwin
             runner: macos-15
+
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+
+      # musl butuh cross-linker
+      - name: Setup musl cross toolchain
+        if: matrix.libc == 'musl'
+        uses: taiki-e/setup-cross-toolchain-action@v1
+        with:
+          target: ${{ matrix.target }}
+
       - run: cargo build --release --locked --target "${{ matrix.target }}"
+
       - name: Package binary
         run: |
           cp "target/${{ matrix.target }}/release/domins" domins
           tar -czf "domins-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" domins
+
       - uses: actions/upload-artifact@v4
         with:
           name: domins-${{ matrix.os }}-${{ matrix.arch }}
           path: domins-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
 
+  # Termux = Android/Bionic, butuh NDK (bukan glibc/musl)
+  build-termux:
+    name: Build termux aarch64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk
+
+      - name: Setup Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27b
+          add-to-path: true
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+
+      - name: Build
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          # Static link libc++ agar aman di Termux
+          CXXSTDLIB: c++_static
+        run: cargo ndk -t arm64-v8a build --release --locked
+
+      - name: Package binary
+        run: |
+          cp "target/aarch64-linux-android/release/domins" domins
+          tar -czf "domins-termux-aarch64.tar.gz" domins
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: domins-termux-aarch64
+          path: domins-termux-aarch64.tar.gz
+          if-no-files-found: error
+
   publish:
     name: Publish release assets
-    needs: build
+    needs: [build, build-termux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
