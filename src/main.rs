@@ -11,8 +11,12 @@ use domins::rules::Variant;
 use domins::sim::SimConfig;
 
 fn main() {
+    // Tetap deteksi bahasa dari argumen untuk pesan runtime di dalam game.
     i18n::set_lang(i18n::lang_from_args(std::env::args_os().skip(1)));
-    let command = i18n::configure_cli(Cli::command());
+
+    // Jangan pakai i18n::configure_cli agar help Clap tetap English & konsisten.
+    let command = Cli::command();
+
     let matches = match command.try_get_matches_from(std::env::args_os()) {
         Ok(matches) => matches,
         Err(error) => {
@@ -31,6 +35,7 @@ fn main() {
             std::process::exit(exit_code);
         }
     };
+
     let cli = Cli::from_arg_matches(&matches).expect("validated CLI arguments");
 
     match cli.command {
@@ -39,6 +44,7 @@ fn main() {
             solo,
             mode,
             first,
+            ..
         } => {
             i18n::set_lang(lang);
             let m = i18n::msg();
