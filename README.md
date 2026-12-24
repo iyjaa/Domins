@@ -80,6 +80,9 @@ Contributions are welcome, especially for:
 - **Engine**: new policies or better evaluation
 - **UI**: display and input
 - **Language**: translations and new languages
+- **Rules**: new variants, see [RULES.md](RULES.md)
+
+Open an issue using the Rule, Language, or Engine template.
 
 Fork the repo, create a branch, run `cargo test`, and open a pull request.
 
