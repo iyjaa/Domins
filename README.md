@@ -1,0 +1,88 @@
+# Domins
+
+![Rust](https://img.shields.io/badge/built_with-Rust-orange)
+![Status](https://img.shields.io/badge/status-experimental-yellow)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue)
+
+Domins is a terminal assistant written in Rust that recommends which tile to play in gaple (Indonesian dominoes). It uses pure computation, no LLM.
+
+## Purpose
+
+This project is **for experimentation and entertainment only**. It is not meant to be used as a cheat. Don't use it in a game without the other players knowing, and never for gambling.
+
+## Features
+
+- Solo and duo modes
+- Standard rules and **spilang** (the first round opens with 0-0, later rounds with a double)
+- Tile recommendations and live win chance
+- Tracking of unplayed tiles, plus undo
+- Bot-vs-bot simulator
+- English and Indonesian
+
+## Installation
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iyjaa/Domins/master/install.sh | sh
+```
+
+Supported: Linux and Alpine (x86_64, aarch64), macOS (Intel, or Apple Silicon through Rosetta), and Termux (aarch64). Windows is not supported yet.
+
+The binary is installed to `~/.local/bin`. To choose another folder, for example on Termux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/iyjaa/Domins/master/install.sh | DOMINS_INSTALL_DIR="$PREFIX/bin" sh
+```
+
+Then start a game:
+
+```bash
+domins play
+```
+
+See [PLAY.md](PLAY.md) for all commands.
+
+## How the Engine Works
+
+1. It tracks your hand, the tiles played, and who passed.
+2. Passes reveal which numbers a player doesn't have.
+3. With no legal tile you pass; with only one, it is chosen right away.
+4. Otherwise it samples many possible "worlds" (ways the unseen tiles could be split among the other players).
+5. It plays each of your options to the end of the round in those worlds, then ranks them by estimated win chance. By default it stops after about 1 second or 20,000 worlds.
+
+Inside those simulated rounds, moves are chosen by a **policy**:
+
+- **Greedy**: always plays the highest-pip tile.
+- **LockAware**: like Greedy, but also weighs whether blocking the board helps or hurts.
+
+### Why the engine is not complete yet
+
+There are **only two policies, Greedy and LockAware**. Both are simple rules, so the simulated players don't cooperate with a partner, deliberately block specific numbers, or read opponents the way real players do.
+
+## Strengths
+
+- No LLM; the logic can be read in the source
+- Uses pass information
+- Beat the basic bot in the author's duo simulation (100 worlds): 65.8% vs 51.6%
+- Runs on a phone
+
+## Weaknesses
+
+- Only two simple policies
+- Opponent hands are estimates, not knowledge
+- Simulation results may not hold against humans; real-game testing is very limited
+- Every move and pass must be typed manually
+- Terminal interface only
+
+## Contributing
+
+Contributions are welcome, especially for:
+
+- **Engine**: new policies or better evaluation
+- **UI**: display and input
+- **Language**: translations and new languages
+
+Fork the repo, create a branch, run `cargo test`, and open a pull request.
+
+## License
+
+[Apache License 2.0](LICENSE)

@@ -1,0 +1,63 @@
+# How to Play with Domins
+
+## Start a game
+
+```bash
+domins play [options]
+```
+
+| Option | Description | Default |
+|---|---|---|
+| `-d`, `--duo` | Duo mode | yes |
+| `-s`, `--solo` | Solo mode | |
+| `-m`, `--mode <rules>` | `standard` or `spilang` | `standard` |
+| `-f`, `--first <1-4>` | First player | asked |
+| `-l`, `--lang <en\|id>` | Language | `en` |
+
+Example: `domins play --solo -m spilang -l id`
+
+Players are numbered in seating order. P1 is you; in duo mode P3 is your partner.
+
+## Entering tiles
+
+First type your hand, for example `0-0 12 3.4 5 6 ...`. Each tile can be written as `3-4`, `34`, `3.4`, or `3 4`.
+
+On each turn, type the tile the current player played. Add a side if needed: `34 left` or `34 right` (also `l`/`r`, `ki`/`ka`).
+
+## In-game commands
+
+| Command | Short | Action |
+|---|---|---|
+| `pass` | `p` | Current player passes |
+| `recommend` | `r`, `rec` | Play the recommended tile (your turn only) |
+| `unseen` | `b` | Show unplayed tiles |
+| `0b` to `6b` | | Unplayed tiles with that number |
+| `status` | `s`, `st` | Show game status |
+| `undo` | `u` | Undo the last move |
+| `help` | `?` | Show help |
+| `quit` | `q`, `exit` | Quit |
+
+## Simulation
+
+```bash
+domins sim [options]
+```
+
+| Option | Description | Default |
+|---|---|---|
+| `-m`, `--mode <solo\|duo>` | Game mode | `solo` |
+| `-g`, `--games <n>` | Rounds | `200` |
+| `-w`, `--worlds <n>` | Worlds per decision | `100` |
+| `--engine-policy <p>` | `greedy` or `lock-aware` | `lock-aware` |
+| `--opponent-policy <p>` | `greedy` or `lock-aware` | `greedy` |
+| `-r`, `--rule <rule>` | `free`, `0-0`, or `double` | `double` |
+| `-l`, `--lang <en\|id>` | Language | `en` |
+
+Example: `domins sim -m duo -g 1000 -w 100`
+
+## Other
+
+```bash
+domins --help
+domins --version
+```
