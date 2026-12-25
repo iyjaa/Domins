@@ -11,6 +11,8 @@ use std::str::FromStr;
 const TOTAL_PIPS: i32 = 168;
 /// Each number appears on 7 tiles (doubles are counted once).
 const TILES_PER_NUMBER: u8 = 7;
+/// How much LockAware values each tile that stays playable.
+const OPTION_WEIGHT: f64 = 4.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Policy {
@@ -160,6 +162,13 @@ fn pick_lock_aware(view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option
         }
         let my_after = own_pips - tile.pips() as i32;
         let mut score = tile.pips() as f64;
+
+        // Prefer moves that leave more of my own tiles playable next turn.
+        let options = own
+            .iter()
+            .filter(|&&t| t != tile && !board.legal_moves(&[t]).is_empty())
+            .count();
+        score += OPTION_WEIGHT * options as f64;
 
         if own.len() == 1 {
             score += 1000.0; // Last tile: immediate win.
