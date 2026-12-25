@@ -1,4 +1,5 @@
 use crate::board::{Board, Side};
+use crate::mode::Mode;
 use crate::player::Player;
 use crate::rng::Rng;
 use crate::state::GameState;
@@ -50,6 +51,7 @@ impl FromStr for Policy {
 /// Information available to a player when choosing a move.
 /// Other players' hands are hidden; only their tile counts are visible.
 pub struct View<'a> {
+    pub mode: Mode,
     pub board: Board,
     pub me: Player,
     pub hands: &'a [Vec<Tile>; 4],
@@ -131,14 +133,19 @@ fn pick_lock_aware(view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option
     } else {
         0.0
     };
-    let mut min_other = f64::MAX;
+    // Lowest estimated pips among teammates and among opponents.
+    let mut min_partner = f64::MAX;
+    let mut min_opponent = f64::MAX;
     for p in Player::all() {
-        if p == view.me {
+        let n = view.hands[p.index()].len();
+        if p == view.me || n == 0 {
             continue;
         }
-        let n = view.hands[p.index()].len();
-        if n > 0 {
-            min_other = min_other.min(avg * n as f64);
+        let estimate = avg * n as f64;
+        if view.mode.allies(view.me, p) {
+            min_partner = min_partner.min(estimate);
+        } else {
+            min_opponent = min_opponent.min(estimate);
         }
     }
 
@@ -167,10 +174,10 @@ fn pick_lock_aware(view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option
                 None => false,
             };
             if locked {
-                if (my_after as f64) < min_other {
-                    score += 100.0; // Blocking the board benefits me.
+                if (my_after as f64).min(min_partner) < min_opponent {
+                    score += 100.0; // Blocking the board benefits my side.
                 } else {
-                    score -= 100.0; // Blocking the board hurts me.
+                    score -= 100.0; // Blocking the board hurts my side.
                 }
             }
         }
@@ -204,6 +211,7 @@ mod tests {
     /// Six tiles containing 4 have been played, so one more will block it.
     fn view(board: Board, hands: &[Vec<Tile>; 4], pips: u32) -> View<'_> {
         View {
+            mode: Mode::Solo,
             board,
             me: Player::ME,
             hands,
@@ -252,6 +260,22 @@ mod tests {
         let moves = b.legal_moves(&h[0]);
         let mut rng = Rng::new(1);
         // Only 0-0 (0 pips) remains, so blocking the board is beneficial.
+        assert_eq!(
+            choose(Policy::LockAware, &v, &moves, &mut rng),
+            Some((t(0, 4), Side::Left))
+        );
+    }
+
+    #[test]
+    fn lock_aware_counts_partner_in_duo() {
+        // I keep 6-6, but my partner holds far fewer tiles than the opponents.
+        let many = vec![t(1, 1); 6];
+        let h = [vec![t(0, 4), t(6, 6)], many.clone(), vec![t(2, 2)], many];
+        let b = empty_board();
+        let mut v = view(b, &h, 100);
+        v.mode = Mode::Duo;
+        let moves = b.legal_moves(&h[0]);
+        let mut rng = Rng::new(1);
         assert_eq!(
             choose(Policy::LockAware, &v, &moves, &mut rng),
             Some((t(0, 4), Side::Left))

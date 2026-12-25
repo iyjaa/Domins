@@ -57,6 +57,7 @@ fn deal(rng: &mut Rng) -> Hands {
 
 fn bot_action(
     policy: Policy,
+    mode: Mode,
     state: &GameState,
     player: Player,
     hands: &Hands,
@@ -66,6 +67,7 @@ fn bot_action(
 ) -> Action {
     let moves = state.legal_moves(&hands[player.index()]);
     let view = View {
+        mode,
         board: state.board(),
         me: player,
         hands,
@@ -118,6 +120,7 @@ pub(crate) fn play_game(
                 },
                 Err(_) => bot_action(
                     cfg.opponent_policy,
+                    cfg.mode,
                     &state,
                     player,
                     &hands,
@@ -129,6 +132,7 @@ pub(crate) fn play_game(
         } else {
             bot_action(
                 cfg.opponent_policy,
+                cfg.mode,
                 &state,
                 player,
                 &hands,

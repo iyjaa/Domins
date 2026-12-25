@@ -73,6 +73,7 @@ fn play_out(
         }
         let choice = {
             let view = View {
+                mode,
                 board,
                 me: turn,
                 hands: &hands,

@@ -235,6 +235,7 @@ fn rollout(
         let moves = board.legal_moves(&hands[turn.index()]);
         let choice = {
             let view = View {
+                mode,
                 board,
                 me: turn,
                 hands: &hands,
