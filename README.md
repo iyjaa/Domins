@@ -52,22 +52,23 @@ See [PLAY.md](PLAY.md) for all commands.
 Inside those simulated rounds, moves are chosen by a **policy**:
 
 - **Greedy**: always plays the highest-pip tile.
-- **LockAware**: like Greedy, but also weighs whether blocking the board helps or hurts.
+- **LockAware**: starts from Greedy, but also keeps its own tiles playable, keeps the partner's numbers open, presses numbers opponents passed on, and weighs whether blocking the board helps or hurts.
 
 ### Why the engine is not complete yet
 
-There are **only two policies, Greedy and LockAware**. Both are simple rules, so the simulated players don't cooperate with a partner, deliberately block specific numbers, or read opponents the way real players do.
+There are **only two policies, Greedy and LockAware**. LockAware has basic teamwork, but it follows fixed rules: it does not plan ahead with a partner or learn how real players behave.
 
 ## Strengths
 
 - No LLM; the logic can be read in the source
-- Uses pass information
-- Beat the basic bot in the author's duo simulation (100 worlds): 65.8% vs 51.6%
+- Uses pass information, with basic teamwork in duo mode
+- In a duo simulation against Greedy bots (10,000 rounds, 100 worlds), Domins won 63.9% vs 50.2% for a regular bot
 - Runs on a phone
 
 ## Weaknesses
 
-- Only two simple policies
+- Only two rule-based policies
+- The edge is much smaller against stronger bots: about 5 points against LockAware (15,000 rounds, 50 worlds)
 - Opponent hands are estimates, not knowledge
 - Simulation results may not hold against humans; real-game testing is very limited
 - Every move and pass must be typed manually
