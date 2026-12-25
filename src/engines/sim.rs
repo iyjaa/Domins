@@ -1,4 +1,4 @@
-use crate::bot::{self, Policy, View};
+use crate::bot::{self, Memory, Policy, View};
 use crate::engine::{Advice, Budget, Engine};
 use crate::mode::{Finish, Mode};
 use crate::moves::Action;
@@ -73,6 +73,7 @@ fn bot_action(
         hands,
         played_count: count,
         played_pips: pips,
+        memory: Memory::from_state(state),
     };
     match bot::choose(policy, &view, &moves, rng) {
         Some((tile, side)) => Action::Play(tile, side),

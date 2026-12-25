@@ -1,5 +1,5 @@
 use crate::board::Board;
-use crate::bot::{self, Policy, View};
+use crate::bot::{self, Memory, Policy, View};
 use crate::engine::sample_world;
 use crate::knowledge::Knowledge;
 use crate::mode::{Finish, Mode};
@@ -63,6 +63,7 @@ fn play_out(
     let mut hands = start_hands.clone();
     let (mut count, mut pips) = bot::played_summary(state);
     let mut passes = trailing_passes(state);
+    let mut memory = Memory::from_state(state);
     let mut turn = state.current_player();
 
     for _ in 0..MAX_STEPS {
@@ -79,11 +80,13 @@ fn play_out(
                 hands: &hands,
                 played_count: count,
                 played_pips: pips,
+                memory,
             };
             bot::choose(policy, &view, &moves, rng)
         };
         match choice {
             None => {
+                memory.note_pass(turn, board);
                 passes += 1;
                 if passes >= 4 {
                     return mode.value(me, blocked_finish(&hands));
@@ -91,10 +94,12 @@ fn play_out(
             }
             Some((tile, side)) => {
                 passes = 0;
+                let before = board;
                 if board.place(tile, side).is_err() || !remove_tile(&mut hands[turn.index()], tile)
                 {
                     return 0.0; // Should not happen.
                 }
+                memory.note_play(turn, before, board);
                 bot::note_played(&mut count, &mut pips, tile);
                 if hands[turn.index()].is_empty() {
                     return mode.value(me, Finish::Emptied(turn));

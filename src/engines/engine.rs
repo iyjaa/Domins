@@ -1,5 +1,5 @@
 use crate::board::{Board, Side};
-use crate::bot::{self, Policy, View};
+use crate::bot::{self, Memory, Policy, View};
 use crate::knowledge::Knowledge;
 use crate::mode::{Finish, Mode};
 use crate::player::Player;
@@ -105,6 +105,7 @@ impl Engine {
                     &hands,
                     count0,
                     pips0,
+                    Memory::from_state(state),
                     mv,
                     &mut self.rng,
                 );
@@ -212,6 +213,7 @@ fn rollout(
     start_hands: &Hands,
     start_count: [u8; 7],
     start_pips: u32,
+    start_memory: Memory,
     first: (Tile, Side),
     rng: &mut Rng,
 ) -> f64 {
@@ -220,11 +222,13 @@ fn rollout(
     let mut hands = start_hands.clone();
     let mut count = start_count;
     let mut pips = start_pips;
+    let mut memory = start_memory;
 
     if board.place(first.0, first.1).is_err() || !remove_tile(&mut hands[me.index()], first.0) {
         return 0.0; // Should not happen.
     }
     bot::note_played(&mut count, &mut pips, first.0);
+    memory.note_play(me, start_board, board);
     if hands[me.index()].is_empty() {
         return mode.value(me, Finish::Emptied(me));
     }
@@ -241,11 +245,13 @@ fn rollout(
                 hands: &hands,
                 played_count: count,
                 played_pips: pips,
+                memory,
             };
             bot::choose(policy, &view, &moves, rng)
         };
         match choice {
             None => {
+                memory.note_pass(turn, board);
                 passes += 1;
                 if passes >= 4 {
                     return mode.value(me, blocked(&hands));
@@ -253,10 +259,12 @@ fn rollout(
             }
             Some((tile, side)) => {
                 passes = 0;
+                let before = board;
                 if board.place(tile, side).is_err() || !remove_tile(&mut hands[turn.index()], tile)
                 {
                     return 0.0; // Should not happen.
                 }
+                memory.note_play(turn, before, board);
                 bot::note_played(&mut count, &mut pips, tile);
                 if hands[turn.index()].is_empty() {
                     return mode.value(me, Finish::Emptied(turn));
@@ -308,7 +316,17 @@ mod tests {
         first: (Tile, Side),
         rng: &mut Rng,
     ) -> f64 {
-        rollout(mode, Policy::Greedy, b, hands, [0; 7], 0, first, rng)
+        rollout(
+            mode,
+            Policy::Greedy,
+            b,
+            hands,
+            [0; 7],
+            0,
+            Memory::default(),
+            first,
+            rng,
+        )
     }
 
     #[test]

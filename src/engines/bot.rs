@@ -1,5 +1,6 @@
 use crate::board::{Board, Side};
 use crate::mode::Mode;
+use crate::moves::Action;
 use crate::player::Player;
 use crate::rng::Rng;
 use crate::state::GameState;
@@ -13,6 +14,54 @@ const TOTAL_PIPS: i32 = 168;
 const TILES_PER_NUMBER: u8 = 7;
 /// How much LockAware values each tile that stays playable.
 const OPTION_WEIGHT: f64 = 4.0;
+/// Bonus per board end that an opponent is known not to have.
+const BLOCK_WEIGHT: f64 = 4.0;
+/// Bonus per board end showing a number my partner opened.
+const PARTNER_WEIGHT: f64 = 6.0;
+
+/// Public information remembered from earlier turns, one bit per number.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub struct Memory {
+    /// Numbers each player has put on an end of the board.
+    led: [u8; 4],
+    /// Numbers each player passed on.
+    lack: [u8; 4],
+}
+
+impl Memory {
+    pub fn note_play(&mut self, player: Player, before: Board, after: Board) {
+        if let Some((l, r)) = after.ends() {
+            for end in [l, r] {
+                if before.ends().is_none_or(|(a, b)| end != a && end != b) {
+                    self.led[player.index()] |= 1 << end;
+                }
+            }
+        }
+    }
+
+    pub fn note_pass(&mut self, player: Player, board: Board) {
+        if let Some((l, r)) = board.ends() {
+            self.lack[player.index()] |= (1 << l) | (1 << r);
+        }
+    }
+
+    pub fn from_state(state: &GameState) -> Memory {
+        let mut memory = Memory::default();
+        let mut board = Board::new();
+        for m in state.history() {
+            match m.action {
+                Action::Play(tile, side) => {
+                    let before = board;
+                    // History contains only validated moves.
+                    let _ = board.place(tile, side);
+                    memory.note_play(m.player, before, board);
+                }
+                Action::Pass => memory.note_pass(m.player, board),
+            }
+        }
+        memory
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Policy {
@@ -60,6 +109,7 @@ pub struct View<'a> {
     /// Number of played tiles containing each number.
     pub played_count: [u8; 7],
     pub played_pips: u32,
+    pub memory: Memory,
 }
 
 /// Records a played tile.
@@ -170,6 +220,25 @@ fn pick_lock_aware(view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option
             .count();
         score += OPTION_WEIGHT * options as f64;
 
+        // Teamwork: keep my partner's numbers open and press opponents' passes.
+        if let Some((l, r)) = board.ends() {
+            for p in Player::all() {
+                if p == view.me {
+                    continue;
+                }
+                let (bits, weight) = if view.mode.allies(view.me, p) {
+                    (view.memory.led[p.index()], PARTNER_WEIGHT)
+                } else {
+                    (view.memory.lack[p.index()], BLOCK_WEIGHT)
+                };
+                for end in [l, r] {
+                    if bits & (1 << end) != 0 {
+                        score += weight;
+                    }
+                }
+            }
+        }
+
         if own.len() == 1 {
             score += 1000.0; // Last tile: immediate win.
         } else {
@@ -226,6 +295,7 @@ mod tests {
             hands,
             played_count: [0, 0, 0, 0, 6, 0, 0],
             played_pips: pips,
+            memory: Memory::default(),
         }
     }
 
@@ -288,6 +358,22 @@ mod tests {
         assert_eq!(
             choose(Policy::LockAware, &v, &moves, &mut rng),
             Some((t(0, 4), Side::Left))
+        );
+    }
+
+    #[test]
+    fn lock_aware_follows_partner() {
+        let h = hands(vec![t(0, 1), t(4, 5)]);
+        let b = empty_board();
+        let mut v = view(b, &h, 100);
+        v.mode = Mode::Duo;
+        // My partner (P3) opened 5, so playing 4-5 keeps it on the board.
+        v.memory.led[2] = 1 << 5;
+        let moves = b.legal_moves(&h[0]);
+        let mut rng = Rng::new(1);
+        assert_eq!(
+            choose(Policy::LockAware, &v, &moves, &mut rng),
+            Some((t(4, 5), Side::Right))
         );
     }
 
