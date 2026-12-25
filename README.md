@@ -4,7 +4,7 @@
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-Domins is a terminal assistant written in Rust that recommends which tile to play in gaple (Indonesian dominoes). It uses pure computation, no LLM.
+Domins is a terminal assistant written in Rust that recommends which tile to play in gaple. It uses pure computation, no LLM.
 
 ## Purpose
 
