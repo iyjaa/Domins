@@ -322,7 +322,8 @@ impl App {
                 } else {
                     Color::Yellow
                 };
-                fill(m.win_chance, &[&format!("{:.0}", c.value * 100.0)])
+                let text = fill(m.win_chance, &[&format!("{:.0}", c.value * 100.0)]);
+                format!("{text} (+-{:.0})", c.error * 100.0)
             }
             None => m.chance_unavailable.to_string(),
         };

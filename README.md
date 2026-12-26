@@ -6,6 +6,8 @@
 
 Domins is a terminal assistant written in Rust that recommends which tile to play in gaple. It uses pure computation, no LLM.
 
+Domins assumes you already know basic gaple strategy (when to pass, when to open, why blocking matters). It is a study aid for sharpening your play, not a tutorial for absolute beginners.
+
 ## Purpose
 
 This project is **for experimentation and entertainment only**. It is not meant to be used as a cheat. Don't use it in a game without the other players knowing, and never for gambling.
@@ -40,7 +42,28 @@ Then start a game:
 domins play
 ```
 
-See [PLAY.md](PLAY.md) for all commands.
+See [PLAY.md](PLAY.md) for all commands. In both interfaces you type tiles and commands; there is no arrow-key navigation.
+
+## Building from Source
+
+Requires Rust 1.85 or newer.
+
+```bash
+cargo build --release
+./target/release/domins play
+```
+
+## Sample Output
+
+Shortened; the numbers vary between runs.
+
+```text
+Recommended: 3-3 (left), win chance 51%
+  3-3 left   51%
+  2-2 left   51%
+  1-1 left   49%
+(2267 simulations) Type 'r' to play the recommendation.
+```
 
 ## How the Engine Works
 
