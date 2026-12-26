@@ -55,6 +55,7 @@ fn deal(rng: &mut Rng) -> Hands {
     hands
 }
 
+#[allow(clippy::too_many_arguments)]
 fn bot_action(
     policy: Policy,
     mode: Mode,

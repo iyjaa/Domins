@@ -78,7 +78,7 @@ impl FromStr for Tile {
     /// Parses a tile from text: "3-5", "3.5", "3,5", "35", or "3 5".
     fn from_str(s: &str) -> Result<Tile, String> {
         let s = s.trim();
-        let (a, b) = if let Some(pair) = s.split_once(|c: char| c == '-' || c == '.' || c == ',') {
+        let (a, b) = if let Some(pair) = s.split_once(['-', '.', ',']) {
             pair
         } else if let Some(pair) = s.split_once(char::is_whitespace) {
             pair
