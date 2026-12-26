@@ -1,7 +1,7 @@
 //! Full-screen interface: table, info, message log, and input line.
 use crate::board::Side;
 use crate::endgame::{self, Verdict};
-use crate::engine::{Advice, Budget, Engine};
+use crate::engine::{Advice, Budget, Engine, Scored};
 use crate::front::POLICY;
 use crate::i18n::{self, fill};
 use crate::input::{Command, parse_command, parse_tiles};
@@ -19,7 +19,7 @@ use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers
 use ratatui::layout::{Alignment, Constraint, Layout};
 use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Paragraph, Wrap};
+use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 use std::collections::VecDeque;
 
@@ -346,7 +346,7 @@ impl App {
         };
         let advice = self.engine.advise(state);
         if let Ok(Advice::Ranked { options, worlds }) = &advice {
-            self.details = crate::explain::lines(options, *worlds, |s| target(s).trim().to_string());
+            self.details = compact_stats(options, *worlds, target);
         }
         self.hint = match advice {
             Ok(Advice::MustPass) => m.no_matching_tile_hint.to_string(),
@@ -434,8 +434,8 @@ impl App {
     fn draw(&self, f: &mut Frame) {
         let [table, info, log, input] = Layout::vertical([
             Constraint::Min(4),
-            Constraint::Length(if self.shows_details() { 11 } else { 5 }),
-            Constraint::Length(5),
+            Constraint::Length(if self.shows_details() { 5 } else { 4 }),
+            Constraint::Length(3),
             Constraint::Length(3),
         ])
         .areas(f.area());
@@ -481,14 +481,15 @@ impl App {
             Line::from(self.chance.as_str()).fg(self.chance_color).bold(),
             Line::from(unseen).fg(Color::Cyan),
             hand_line(&mine),
-            Line::from(self.hint.as_str()).fg(Color::Yellow),
         ];
         if self.shows_details() {
             text.extend(self.details.iter().map(|d| Line::from(d.as_str())));
+        } else {
+            text.push(Line::from(self.hint.as_str()).fg(Color::Yellow));
         }
-        f.render_widget(Paragraph::new(text).wrap(Wrap { trim: true }), info);
+        f.render_widget(Paragraph::new(text), info);
         // Newest messages stay visible.
-        let start = self.log.len().saturating_sub(3);
+        let start = self.log.len().saturating_sub(2);
         f.render_widget(
             Paragraph::new(
                 self.log[start..]
@@ -497,7 +498,7 @@ impl App {
                     .collect::<Vec<_>>(),
             )
                 .wrap(Wrap { trim: true })
-                .block(Block::bordered().title(" Log ")),
+                .block(Block::new().borders(Borders::TOP).title(" Log ")),
             log,
         );
         f.render_widget(
@@ -510,6 +511,32 @@ impl App {
             input,
         );
     }
+}
+
+/// One short line per move, so the table keeps its space.
+fn compact_stats(options: &[Scored], worlds: usize, target: impl Fn(Side) -> String) -> Vec<String> {
+    let lines = options.iter().take(2).enumerate().map(|(i, o)| {
+        let last = if i == 0 {
+            format!("N={worlds}")
+        } else {
+            let gap = options[0].score - o.score;
+            if gap <= options[0].std_error.hypot(o.std_error) {
+                tr("setara", "equal").to_string()
+            } else {
+                format!("-{:.1}", gap * 100.0)
+            }
+        };
+        format!(
+            "{}{} {:.0}% · pass {:.0} · {} {:.0} · {last}",
+            o.tile,
+            target(o.side).replace(tr(" → panjat ", " → attach to "), "→"),
+            o.score * 100.0,
+            o.next_pass_rate * 100.0,
+            tr("kunci", "lock"),
+            o.locked_rate * 100.0,
+        )
+    });
+    lines.collect()
 }
 
 fn join<T: ToString>(items: &[T]) -> String {
