@@ -14,6 +14,7 @@ domins play [options]
 | `-f`, `--first <1-4>` | First player | asked |
 | `-l`, `--lang <en\|id>` | Language | `en` |
 | `--tui` | Full-screen interface | off |
+| `--explain` | Show statistics behind each recommendation | off |
 
 Example: `domins play --solo -m spilang -l id`
 
@@ -26,6 +27,11 @@ Players are numbered in seating order. P1 is you; in duo mode P3 is your partner
 - When a tile fits both ends, you are asked which number to attach it to. Enter cancels.
 - When the board is blocked, typing the opponents' tiles is optional. Enter skips.
 - Press Esc or type `q` to quit.
+- Type `x` to show or hide the statistics.
+
+## Reading the statistics
+
+For the two best moves: estimated win chance with its standard error, how often the next player passes right after that move, and how often that move leads to a blocked board. The last line shows the gap between them and the number of sampled worlds. All numbers come from simulations against bot players, not real people.
 
 ## Entering tiles
 

@@ -41,6 +41,8 @@ struct App {
     chance: String,
     chance_color: Color,
     hint: String,
+    /// Statistics for the current recommendation.
+    details: Vec<String>,
     log: Vec<(Color, String)>,
     input: String,
 }
@@ -62,6 +64,7 @@ pub fn run(mode: Mode, variant: Variant, first: Option<Player>) -> std::io::Resu
         chance: String::new(),
         chance_color: Color::Green,
         hint: String::new(),
+        details: Vec::new(),
         log: Vec::new(),
         input: String::new(),
     };
@@ -163,6 +166,10 @@ impl App {
     }
 
     fn command(&mut self, line: &str) {
+        if line == "x" {
+            crate::explain::set_enabled(!crate::explain::enabled());
+            return;
+        }
         let Some(state) = self.state.as_mut() else {
             return;
         };
@@ -229,7 +236,7 @@ impl App {
                 }
                 return;
             }
-            Ok(Command::Help) => return self.log.push((Color::Cyan, "34 [ki|ka] p r u s b 3b q".into())),
+            Ok(Command::Help) => return self.log.push((Color::Cyan, "34 [ki|ka] p r u s b 3b x q".into())),
             Ok(Command::Quit) => return,
         };
         self.play(action);
@@ -287,6 +294,7 @@ impl App {
             return;
         };
         self.hint.clear();
+        self.details.clear();
         self.asking = None;
         if state.is_over() {
             if let Some(w) = state.emptied_by() {
@@ -336,7 +344,11 @@ impl App {
                 format!(" → {} {n}", tr("panjat", "attach to"))
             })
         };
-        self.hint = match self.engine.advise(state) {
+        let advice = self.engine.advise(state);
+        if let Ok(Advice::Ranked { options, worlds }) = &advice {
+            self.details = crate::explain::lines(options, *worlds, |s| target(s).trim().to_string());
+        }
+        self.hint = match advice {
             Ok(Advice::MustPass) => m.no_matching_tile_hint.to_string(),
             Ok(Advice::OnlyMove(t, s)) => format!("{}: {t}{}", tr("Satu-satunya", "Only move"), target(s)),
             Ok(Advice::Ranked { options, .. }) => options.first().map_or(String::new(), |o| {
@@ -415,10 +427,14 @@ impl App {
         }
     }
 
+    fn shows_details(&self) -> bool {
+        crate::explain::enabled() && !self.details.is_empty()
+    }
+
     fn draw(&self, f: &mut Frame) {
         let [table, info, log, input] = Layout::vertical([
             Constraint::Min(4),
-            Constraint::Length(5),
+            Constraint::Length(if self.shows_details() { 11 } else { 5 }),
             Constraint::Length(5),
             Constraint::Length(3),
         ])
@@ -461,12 +477,15 @@ impl App {
                 .block(block),
             table,
         );
-        let text = vec![
+        let mut text = vec![
             Line::from(self.chance.as_str()).fg(self.chance_color).bold(),
             Line::from(unseen).fg(Color::Cyan),
             hand_line(&mine),
             Line::from(self.hint.as_str()).fg(Color::Yellow),
         ];
+        if self.shows_details() {
+            text.extend(self.details.iter().map(|d| Line::from(d.as_str())));
+        }
         f.render_widget(Paragraph::new(text).wrap(Wrap { trim: true }), info);
         // Newest messages stay visible.
         let start = self.log.len().saturating_sub(3);

@@ -21,6 +21,7 @@ This project is **for experimentation and entertainment only**. It is not meant 
 - Bot-vs-bot simulator
 - English and Indonesian
 - Full-screen terminal interface (`domins play --tui`)
+- Statistics behind each recommendation (`--explain`)
 
 ## Installation
 

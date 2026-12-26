@@ -45,9 +45,11 @@ fn main() {
             mode,
             first,
             tui,
+            explain,
             ..
         } => {
             i18n::set_lang(lang);
+            domins::explain::set_enabled(explain);
             if tui {
                 let game_mode = if solo { Mode::Solo } else { Mode::Duo };
                 if let Err(e) = domins::front::tui::run(game_mode, mode.into(), first) {

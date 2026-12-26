@@ -45,6 +45,10 @@ pub enum Commands {
         /// Full-screen interface
         #[arg(long)]
         tui: bool,
+
+        /// Show the statistics behind each recommendation
+        #[arg(long)]
+        explain: bool,
     },
 
     /// Run a simulation

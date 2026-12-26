@@ -226,6 +226,11 @@ pub fn show_my_turn_hint(state: &GameState, engine: &mut Engine) -> Option<Advic
             println!("{}", yellow(&text));
         }
         Advice::Ranked { options, worlds } => {
+            if crate::explain::enabled() {
+                for line in crate::explain::lines(options, *worlds, |s| side_name(s).to_string()) {
+                    println!("{}", cyan(&line));
+                }
+            }
             if let Some(best) = options.first() {
                 let head = i18n::fill(
                     i18n::msg().recommendation_hint,

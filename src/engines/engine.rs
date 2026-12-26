@@ -35,6 +35,19 @@ pub struct Scored {
     pub side: Side,
     /// Estimated win chance, from 0.0 to 1.0.
     pub score: f64,
+    pub std_error: f64,
+    /// Share of worlds where the next player passes right after this move.
+    pub next_pass_rate: f64,
+    /// Share of worlds where this move leads to a blocked board.
+    pub locked_rate: f64,
+}
+
+/// What happened in one simulated round.
+#[derive(Clone, Copy, Default)]
+struct Outcome {
+    value: f64,
+    next_passed: bool,
+    locked: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -88,17 +101,14 @@ impl Engine {
         let knowledge = Knowledge::from_state(state);
         let (count0, pips0) = bot::played_summary(state);
         let started = Instant::now();
-        let mut totals = vec![0.0f64; moves.len()];
+        // Sum of values, sum of squares, next passes, and locked rounds.
+        let mut totals = vec![[0.0f64; 4]; moves.len()];
         let mut worlds = 0usize;
 
-        loop {
-            let hands = match sample_world(state, &knowledge, &mut self.rng) {
-                Some(h) => h,
-                None => break,
-            };
+        while let Some(hands) = sample_world(state, &knowledge, &mut self.rng) {
             // Evaluate all moves in the same worlds for a fair comparison.
             for (i, &mv) in moves.iter().enumerate() {
-                totals[i] += rollout(
+                let o = rollout(
                     self.mode,
                     self.policy,
                     state.board(),
@@ -109,6 +119,11 @@ impl Engine {
                     mv,
                     &mut self.rng,
                 );
+                let t = &mut totals[i];
+                t[0] += o.value;
+                t[1] += o.value * o.value;
+                t[2] += f64::from(u8::from(o.next_passed));
+                t[3] += f64::from(u8::from(o.locked));
             }
             worlds += 1;
             if worlds >= self.budget.max_worlds || started.elapsed() >= self.budget.time {
@@ -123,10 +138,18 @@ impl Engine {
         let mut options: Vec<Scored> = moves
             .iter()
             .enumerate()
-            .map(|(i, &(tile, side))| Scored {
-                tile,
-                side,
-                score: totals[i] / worlds as f64,
+            .map(|(i, &(tile, side))| {
+                let n = worlds as f64;
+                let [sum, squares, passes, locked] = totals[i];
+                let score = sum / n;
+                Scored {
+                    tile,
+                    side,
+                    score,
+                    std_error: ((squares / n - score * score).max(0.0) / n).sqrt(),
+                    next_pass_rate: passes / n,
+                    locked_rate: locked / n,
+                }
             })
             .collect();
         options.sort_by(|a, b| {
@@ -206,6 +229,7 @@ fn blocked(hands: &Hands) -> Finish {
 
 /// Plays one round to completion, starting with your `first` move.
 /// All players (including you afterward) use `policy`.
+#[allow(clippy::too_many_arguments)]
 fn rollout(
     mode: Mode,
     policy: Policy,
@@ -216,7 +240,7 @@ fn rollout(
     start_memory: Memory,
     first: (Tile, Side),
     rng: &mut Rng,
-) -> f64 {
+) -> Outcome {
     let me = Player::ME;
     let mut board = start_board;
     let mut hands = start_hands.clone();
@@ -225,16 +249,25 @@ fn rollout(
     let mut memory = start_memory;
 
     if board.place(first.0, first.1).is_err() || !remove_tile(&mut hands[me.index()], first.0) {
-        return 0.0; // Should not happen.
+        return Outcome::default(); // Should not happen.
     }
     bot::note_played(&mut count, &mut pips, first.0);
     memory.note_play(me, start_board, board);
     if hands[me.index()].is_empty() {
-        return mode.value(me, Finish::Emptied(me));
+        return Outcome {
+            value: mode.value(me, Finish::Emptied(me)),
+            ..Outcome::default()
+        };
     }
 
     let mut turn = me.next();
     let mut passes = 0;
+    let next_passed = board.legal_moves(&hands[turn.index()]).is_empty();
+    let done = |value, locked| Outcome {
+        value,
+        next_passed,
+        locked,
+    };
     for _ in 0..MAX_STEPS {
         let moves = board.legal_moves(&hands[turn.index()]);
         let choice = {
@@ -254,7 +287,7 @@ fn rollout(
                 memory.note_pass(turn, board);
                 passes += 1;
                 if passes >= 4 {
-                    return mode.value(me, blocked(&hands));
+                    return done(mode.value(me, blocked(&hands)), true);
                 }
             }
             Some((tile, side)) => {
@@ -262,18 +295,18 @@ fn rollout(
                 let before = board;
                 if board.place(tile, side).is_err() || !remove_tile(&mut hands[turn.index()], tile)
                 {
-                    return 0.0; // Should not happen.
+                    return Outcome::default(); // Should not happen.
                 }
                 memory.note_play(turn, before, board);
                 bot::note_played(&mut count, &mut pips, tile);
                 if hands[turn.index()].is_empty() {
-                    return mode.value(me, Finish::Emptied(turn));
+                    return done(mode.value(me, Finish::Emptied(turn)), false);
                 }
             }
         }
         turn = turn.next();
     }
-    mode.value(me, blocked(&hands))
+    done(mode.value(me, blocked(&hands)), true)
 }
 
 #[cfg(test)]
@@ -327,6 +360,7 @@ mod tests {
             first,
             rng,
         )
+        .value
     }
 
     #[test]
@@ -447,5 +481,21 @@ mod tests {
         let solo = main_rollout(Mode::Solo, b, &hands, (t(3, 5), Side::Left), &mut rng);
         assert_eq!(duo, 1.0);
         assert_eq!(solo, 0.0);
+    }
+
+    #[test]
+    fn statistics_are_consistent() {
+        let g = GameState::new(&sample_hand(), Player::ME).unwrap();
+        let mut e = Engine::new(Mode::Duo, small_budget(), 7);
+        let Ok(Advice::Ranked { options, worlds }) = e.advise(&g) else {
+            panic!("expected a ranked list");
+        };
+        assert!(worlds > 0);
+        assert!(options.windows(2).all(|w| w[0].score >= w[1].score));
+        for o in options {
+            for share in [o.score, o.next_pass_rate, o.locked_rate] {
+                assert!((0.0..=1.0).contains(&share));
+            }
+        }
     }
 }
