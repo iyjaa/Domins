@@ -18,6 +18,7 @@ This project is **for experimentation and entertainment only**. It is not meant 
 - Tracking of unplayed tiles, plus undo
 - Bot-vs-bot simulator
 - English and Indonesian
+- Full-screen terminal interface (`domins play --tui`)
 
 ## Installation
 
@@ -72,7 +73,7 @@ There are **only two policies, Greedy and LockAware**. LockAware has basic teamw
 - Opponent hands are estimates, not knowledge
 - Simulation results may not hold against humans; real-game testing is very limited
 - Every move and pass must be typed manually
-- Terminal interface only
+- Runs in a terminal only
 
 ## Contributing
 

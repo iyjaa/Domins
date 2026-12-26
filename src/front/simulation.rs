@@ -1,20 +1,6 @@
-use crate::bot::Policy;
-use crate::color::{cyan, error, green, yellow};
+use crate::color::{cyan, green, yellow};
 use crate::i18n::{self, fill};
-use crate::mode::Mode;
-use crate::rng::time_seed;
-use crate::rules::OpeningRule;
 use crate::sim::{self, SimConfig};
-use std::str::FromStr;
-
-pub fn arg_or<T: FromStr>(args: &[String], i: usize, default: T) -> Result<T, String> {
-    match args.get(i) {
-        None => Ok(default),
-        Some(s) => s
-            .parse::<T>()
-            .map_err(|_| fill(i18n::msg().sim_invalid_arg, &[&(i + 1).to_string(), s])),
-    }
-}
 
 pub fn run_sim_config(cfg: SimConfig) {
     let m = i18n::msg();
@@ -65,29 +51,4 @@ pub fn run_sim_config(cfg: SimConfig) {
             &[&format!("{:.0}", started.elapsed().as_secs_f64())]
         )
     );
-}
-
-pub fn parse_sim_args(args: &[String]) -> Result<SimConfig, String> {
-    Ok(SimConfig {
-        rule: arg_or(args, 5, OpeningRule::MustPlayDouble)?,
-        mode: arg_or(args, 0, Mode::Solo)?,
-        games: arg_or(args, 1, 200usize)?,
-        worlds: arg_or(args, 2, 100usize)?,
-        engine_policy: arg_or(args, 3, Policy::LockAware)?,
-        opponent_policy: arg_or(args, 4, Policy::Greedy)?,
-        seed: time_seed(),
-    })
-}
-
-/// cargo run --release -- sim [duo|solo] [round] [worlds] [engine] [opponents]
-pub fn run_sim(args: &[String]) {
-    let cfg = match parse_sim_args(args) {
-        Ok(c) => c,
-        Err(e) => {
-            error(&e);
-            println!("{}", i18n::msg().sim_usage);
-            return;
-        }
-    };
-    run_sim_config(cfg);
 }

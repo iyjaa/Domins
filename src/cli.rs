@@ -41,6 +41,10 @@ pub enum Commands {
         /// First player number (1-4)
         #[arg(short = 'f', long = "first")]
         first: Option<Player>,
+
+        /// Full-screen interface
+        #[arg(long)]
+        tui: bool,
     },
 
     /// Run a simulation

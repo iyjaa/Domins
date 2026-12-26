@@ -7,3 +7,4 @@ pub mod simulation;
 
 use crate::bot::Policy;
 pub const POLICY: Policy = Policy::LockAware;
+pub mod tui;

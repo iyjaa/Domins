@@ -3,7 +3,6 @@ use crate::color::{bold, error};
 use crate::i18n::{self, fill};
 use crate::mode::Mode;
 use crate::player::Player;
-use crate::rules::Variant;
 use crate::state::GameState;
 use crate::tile::Tile;
 use std::io::{self, Write};
@@ -147,37 +146,7 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     }
 }
 
-pub fn ask_variant() -> Option<Variant> {
-    loop {
-        let line = read_line(i18n::msg().prompt_variant)?;
-        if line.is_empty() {
-            continue;
-        }
-        if is_quit(&line) {
-            return None;
-        }
-        match line.parse::<Variant>() {
-            Ok(v) => return Some(v),
-            Err(e) => error(&e),
-        }
-    }
-}
 
-pub fn ask_mode() -> Option<Mode> {
-    loop {
-        let line = read_line(i18n::msg().prompt_mode)?;
-        if line.is_empty() {
-            continue;
-        }
-        if is_quit(&line) {
-            return None;
-        }
-        match line.parse::<Mode>() {
-            Ok(m) => return Some(m),
-            Err(e) => error(&e),
-        }
-    }
-}
 
 pub fn ask_hand() -> Option<Vec<Tile>> {
     loop {

@@ -13,10 +13,19 @@ domins play [options]
 | `-m`, `--mode <rules>` | `standard` or `spilang` | `standard` |
 | `-f`, `--first <1-4>` | First player | asked |
 | `-l`, `--lang <en\|id>` | Language | `en` |
+| `--tui` | Full-screen interface | off |
 
 Example: `domins play --solo -m spilang -l id`
 
 Players are numbered in seating order. P1 is you; in duo mode P3 is your partner.
+
+## Full-screen mode
+
+`domins play --tui` shows the table, win chance, unplayed tile counts, and a message log.
+
+- When a tile fits both ends, you are asked which number to attach it to. Enter cancels.
+- When the board is blocked, typing the opponents' tiles is optional. Enter skips.
+- Press Esc or type `q` to quit.
 
 ## Entering tiles
 

@@ -44,9 +44,18 @@ fn main() {
             solo,
             mode,
             first,
+            tui,
             ..
         } => {
             i18n::set_lang(lang);
+            if tui {
+                let game_mode = if solo { Mode::Solo } else { Mode::Duo };
+                if let Err(e) = domins::front::tui::run(game_mode, mode.into(), first) {
+                    eprintln!("{e}");
+                    std::process::exit(1);
+                }
+                return;
+            }
             let m = i18n::msg();
 
             let game_mode = if solo { Mode::Solo } else { Mode::Duo };

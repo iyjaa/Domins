@@ -59,8 +59,6 @@ pub struct Messages {
     pub prompt_first_solo: &'static str,
     pub prompt_turn: &'static str,
     pub prompt_side: &'static str,
-    pub prompt_variant: &'static str,
-    pub prompt_mode: &'static str,
     pub prompt_new_round: &'static str,
     pub prompt_remaining: &'static str,
     pub prompt_blocked_result: &'static str,
@@ -173,8 +171,6 @@ pub struct Messages {
     pub sim_diff: &'static str,
     pub sim_time: &'static str,
     pub sim_noise: &'static str,
-    pub sim_usage: &'static str,
-    pub sim_invalid_arg: &'static str,
 }
 
 static ID: Messages = Messages {
@@ -209,8 +205,6 @@ static ID: Messages = Messages {
     prompt_first_solo: "Siapa jalan pertama? 1=kamu, 2, 3, 4> ",
     prompt_turn: "Giliran {0}> ",
     prompt_side: "{0} bisa di dua sisi. Sisi? (ki/ka/batal)> ",
-    prompt_variant: "Aturan? biasa atau spilang> ",
-    prompt_mode: "Mode? duo atau solo> ",
     prompt_new_round: "Ronde baru? (y/n)> ",
     prompt_remaining: "Sisa {0} ({1} batu)> ",
     prompt_blocked_result: "Masukkan batu sisa lawan untuk hasil pasti? (y/n)> ",
@@ -323,8 +317,6 @@ static ID: Messages = Messages {
     sim_diff: "Selisih: {0} poin",
     sim_time: "Waktu: {0} detik",
     sim_noise: "Selisih masih dalam batas kebetulan. Tambah jumlah ronde.",
-    sim_usage: "pakai: domins sim [--lang id] [--mode solo|duo] [--games N] [--worlds N]",
-    sim_invalid_arg: "argumen ke-{} tidak valid: '{}'",
 };
 
 static EN: Messages = Messages {
@@ -359,8 +351,6 @@ static EN: Messages = Messages {
     prompt_first_solo: "Who starts? 1=you, 2, 3, 4> ",
     prompt_turn: "Turn {0}> ",
     prompt_side: "{0} fits on both sides. Side? (left/right/cancel)> ",
-    prompt_variant: "Rules? standard or spilang> ",
-    prompt_mode: "Mode? duo or solo> ",
     prompt_new_round: "New round? (y/n)> ",
     prompt_remaining: "Remaining tiles for {0} ({1} tiles)> ",
     prompt_blocked_result: "Enter opponents' remaining tiles for an exact result? (y/n)> ",
@@ -473,8 +463,6 @@ static EN: Messages = Messages {
     sim_diff: "Difference: {0} points",
     sim_time: "Time: {0} seconds",
     sim_noise: "Difference is within the noise range. Increase the number of rounds.",
-    sim_usage: "Usage: domins sim [--lang en] [--mode solo|duo] [--games N] [--worlds N]",
-    sim_invalid_arg: "argument {} is invalid: '{}'",
 };
 
 pub fn messages(lang: Lang) -> &'static Messages {

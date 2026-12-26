@@ -108,19 +108,6 @@ impl Knowledge {
             .collect()
     }
 
-    /// If only one player could hold this tile, returns that player.
-    pub fn certain_holder(&self, tile: Tile) -> Option<Player> {
-        let mut found = None;
-        for p in Player::all() {
-            if self.can_hold(p, tile) {
-                if found.is_some() {
-                    return None;
-                }
-                found = Some(p);
-            }
-        }
-        found
-    }
 }
 
 #[cfg(test)]
@@ -209,22 +196,5 @@ mod tests {
         assert_eq!(k.remaining(p(1)), 6);
         let total_others = k.remaining(p(1)) + k.remaining(p(2)) + k.remaining(p(3));
         assert_eq!(total_others, k.unseen().len());
-    }
-
-    #[test]
-    fn certain_tile_holder() {
-        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
-        g.apply(Action::Play(t(6, 6), Side::Left)).unwrap(); // Ends: 6 | 6.
-        g.apply(Action::Pass).unwrap(); // P1 has no 6.
-        g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P2, ends: 4 | 6.
-        g.apply(Action::Pass).unwrap(); // P3 has neither 4 nor 6.
-        let k = Knowledge::from_state(&g);
-
-        // P1 and P3 lack 6, so P2 must hold 0-6.
-        assert_eq!(k.certain_holder(t(0, 6)), Some(p(2)));
-        // Several players could still hold 0-2.
-        assert_eq!(k.certain_holder(t(0, 2)), None);
-        // A played tile has no owner.
-        assert_eq!(k.certain_holder(t(6, 6)), None);
     }
 }
