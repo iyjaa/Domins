@@ -52,3 +52,13 @@ fn unknown_option_fails() {
     let (ok, _) = domins(&["play", "--nope"], "");
     assert!(!ok);
 }
+
+#[test]
+fn versus_reports_both_policies() {
+    let args = [
+        "versus", "-a", "greedy", "-b", "greedy", "-g", "5", "--seed", "1",
+    ];
+    let (ok, out) = domins(&args, "");
+    assert!(ok, "{out}");
+    assert!(out.contains("50.0%"), "{out}");
+}

@@ -66,9 +66,26 @@ domins sim [options]
 | `--engine-policy <p>` | `greedy` or `lock-aware` | `lock-aware` |
 | `--opponent-policy <p>` | `greedy` or `lock-aware` | `greedy` |
 | `-r`, `--rule <rule>` | `free`, `0-0`, or `double` | `double` |
+| `--seed <n>` | Reproduce a run | time-based |
 | `-l`, `--lang <en\|id>` | Language | `en` |
 
 Example: `domins sim -m duo -g 1000 -w 100`
+
+## Head-to-head
+
+```bash
+domins versus -a <policy> -b <policy> [options]
+```
+
+| Option | Description | Default |
+|---|---|---|
+| `-m`, `--mode <solo\|duo>` | Game mode | `duo` |
+| `-g`, `--games <n>` | Deals, each played twice | `1000` |
+| `-r`, `--rule <rule>` | `free`, `0-0`, or `double` | `free` |
+| `--seed <n>` | Reproduce a run | time-based |
+| `-l`, `--lang <en\|id>` | Language | `en` |
+
+In solo mode each policy controls two opposite seats.
 
 ## Other
 

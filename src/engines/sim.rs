@@ -12,7 +12,7 @@ use std::time::Duration;
 
 const MAX_TURNS: usize = 200;
 
-type Hands = [Vec<Tile>; 4];
+pub(crate) type Hands = [Vec<Tile>; 4];
 
 #[derive(Clone, Copy, Debug)]
 pub struct SimConfig {
@@ -48,7 +48,7 @@ pub fn std_error(p: f64, n: usize) -> f64 {
     }
 }
 
-fn deal(rng: &mut Rng) -> Hands {
+pub(crate) fn deal(rng: &mut Rng) -> Hands {
     let mut tiles = Tile::all();
     rng.shuffle(&mut tiles);
     let mut hands: Hands = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
@@ -59,7 +59,7 @@ fn deal(rng: &mut Rng) -> Hands {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn bot_action(
+pub(crate) fn bot_action(
     policy: PolicyRef,
     mode: Mode,
     state: &GameState,

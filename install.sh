@@ -28,7 +28,7 @@ banner() {
     printf '  %s╰───────┴───────╯%s\n\n' "$g" "$x"
     printf '  %s█▀▄ █▀█ █▀▄▀█ █ █▄ █ █▀%s\n' "$cyan$bold" "$x"
     printf '  %s█▄▀ █▄█ █ ▀ █ █ █ ▀█ ▄█%s\n' "$cyan$bold" "$x"
-    printf '  your gaple assistant\n\n'
+    printf '  a gaple research sandbox\n\n'
 }
 
 fail() {

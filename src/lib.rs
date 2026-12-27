@@ -7,6 +7,6 @@ pub mod plays;
 
 // Modules remain available through the legacy paths, such as domins::tile::Tile.
 pub use analyzing::{endgame, explain, hand_score, knowledge, live_chance};
-pub use engines::{bot, engine, policy, rng, sim};
+pub use engines::{bot, engine, policy, rng, sim, versus};
 pub use front::{color, display, input, result, round, simulation};
 pub use plays::{board, mode, moves, player, rules, state, tile};

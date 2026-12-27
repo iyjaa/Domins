@@ -10,7 +10,7 @@ use crate::rules::{OpeningRule, Variant};
 #[command(
     name = "domins",
     version,
-    about = "Domins - gaple assistant",
+    about = "Domins - gaple research sandbox",
     flatten_help = true
 )]
 pub struct Cli {
@@ -79,6 +79,37 @@ pub enum Commands {
 
         /// Opening rule
         #[arg(short, long, default_value = "double")]
+        rule: OpeningRule,
+
+        /// Random seed, to reproduce a run
+        #[arg(long)]
+        seed: Option<u64>,
+    },
+
+    /// Play two policies against each other
+    Versus {
+        /// Display language
+        #[arg(short = 'l', long = "lang", value_enum, default_value_t = Lang::En)]
+        lang: Lang,
+
+        /// First policy
+        #[arg(short, value_parser = policy::find)]
+        a: PolicyRef,
+
+        /// Second policy
+        #[arg(short, value_parser = policy::find)]
+        b: PolicyRef,
+
+        /// Game mode (solo, duo)
+        #[arg(short, long, default_value = "duo")]
+        mode: Mode,
+
+        /// Number of deals; each is played twice with seats swapped
+        #[arg(short, long, default_value_t = 1000)]
+        games: usize,
+
+        /// Opening rule
+        #[arg(short, long, default_value = "free")]
         rule: OpeningRule,
 
         /// Random seed, to reproduce a run

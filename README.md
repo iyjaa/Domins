@@ -4,9 +4,9 @@
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-Domins is a terminal assistant written in Rust that recommends which tile to play in gaple. It uses pure computation, no LLM.
+Domins is a terminal sandbox written in Rust for researching gaple (Indonesian dominoes) and experimenting with move policies. It uses pure computation, no LLM.
 
-Domins assumes you already know basic gaple strategy (when to pass, when to open, why blocking matters). It is a study aid for sharpening your play, not a tutorial for absolute beginners.
+With it you can compare policies head-to-head, simulate rounds, and inspect the estimated win chance behind each possible move. It assumes you already know basic gaple rules and strategy.
 
 ## Purpose
 
@@ -18,7 +18,8 @@ This project is **for experimentation and entertainment only**. It is not meant 
 - Standard rules and **spilang** (the first round opens with 0-0, later rounds with a double)
 - Tile recommendations and live win chance
 - Tracking of unplayed tiles, plus undo
-- Bot-vs-bot simulator
+- Head-to-head policy comparison (`domins versus`)
+- Bot-vs-bot simulator with reproducible seeds
 - English and Indonesian
 - Full-screen terminal interface (`domins play --tui`)
 - Statistics behind each recommendation (`--explain`)
@@ -89,6 +90,14 @@ There are **only two policies, Greedy and LockAware**. LockAware has basic teamw
 domins sim -m duo -g 10000 -w 100 --rule double --seed 1
 ```
 
+## Comparing Policies
+
+```bash
+domins versus -a lock-aware -b greedy -g 10000 --seed 1
+```
+
+Both policies play directly, without the engine. Every deal is played twice with seats swapped, so neither side gets better cards. The result applies only to the rules, mode, and opponents tested.
+
 ## Adding a Policy
 
 1. Create a file in `src/engines/policy/` with a type that implements the `Policy` trait (`name` and `choose`).
@@ -96,10 +105,10 @@ domins sim -m duo -g 10000 -w 100 --rule double --seed 1
 3. Run `cargo test`, then compare it:
 
 ```bash
-domins sim -m duo -g 10000 --seed 1 --engine-policy your-policy
+domins versus -a your-policy -b lock-aware --seed 1
 ```
 
-`--engine-policy` is how the engine models players in its simulations. A policy only sees its own hand and public information.
+In `sim`, `--engine-policy` is only how the engine models players. A policy only sees its own hand and public information.
 
 ## Strengths
 

@@ -1,6 +1,7 @@
 use crate::color::{cyan, green, yellow};
 use crate::i18n::{self, fill};
 use crate::sim::{self, SimConfig};
+use crate::versus::{self, VersusConfig};
 
 pub fn run_sim_config(cfg: SimConfig) {
     let m = i18n::msg();
@@ -53,4 +54,33 @@ pub fn run_sim_config(cfg: SimConfig) {
             &[&format!("{:.0}", started.elapsed().as_secs_f64())]
         )
     );
+}
+
+pub fn run_versus_config(cfg: VersusConfig) {
+    let m = i18n::msg();
+    let header = fill(
+        m.versus_header,
+        &[
+            cfg.a.label(),
+            cfg.b.label(),
+            &cfg.mode.to_string(),
+            &cfg.deals.to_string(),
+        ],
+    );
+    println!("{}", cyan(&header));
+    println!("{}", cyan(&fill(m.sim_seed, &[&cfg.seed.to_string()])));
+
+    let result = versus::run(&cfg);
+    let error = format!("{:.1}", result.std_error * 100.0);
+    for (side, policy, score) in [
+        ("A", cfg.a, result.a_score),
+        ("B", cfg.b, 1.0 - result.a_score),
+    ] {
+        let score = format!("{:.1}", score * 100.0);
+        let line = fill(m.versus_score, &[side, policy.label(), &score, &error]);
+        println!("{}", green(&line));
+    }
+    if (result.a_score - 0.5).abs() <= 2.0 * result.std_error {
+        println!("{}", yellow(m.sim_noise));
+    }
 }

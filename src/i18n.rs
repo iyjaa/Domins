@@ -175,12 +175,14 @@ pub struct Messages {
     pub sim_diff: &'static str,
     pub sim_time: &'static str,
     pub sim_noise: &'static str,
+    pub versus_header: &'static str,
+    pub versus_score: &'static str,
     pub sim_seed: &'static str,
     pub near_equal: &'static str,
 }
 
 static ID: Messages = Messages {
-    cli_about: "Domins - asisten gaple",
+    cli_about: "Domins - sandbox riset gaple",
     cli_play: "Mulai permainan interaktif",
     cli_sim: "Jalankan simulasi",
     cli_lang: "Bahasa tampilan",
@@ -199,7 +201,7 @@ static ID: Messages = Messages {
     cli_help: "Tampilkan bantuan",
     cli_error_label: "Kesalahan",
     cli_invalid_args: "Argumen baris perintah tidak valid. Gunakan --help untuk bantuan.",
-    welcome: "Domins - bantuan main gaple. Ketik 'bantu' kapan saja.",
+    welcome: "Domins - sandbox riset gaple. Ketik 'bantu' kapan saja.",
     goodbye: "Sampai jumpa.",
     mode_label: "Mode",
     variant_label: "Aturan",
@@ -327,12 +329,14 @@ static ID: Messages = Messages {
     sim_diff: "Selisih: {0} poin",
     sim_time: "Waktu: {0} detik",
     sim_noise: "Selisih masih dalam batas kebetulan. Tambah jumlah ronde.",
+    versus_header: "{0} (A) lawan {1} (B), mode {2}, {3} deal x 2 posisi",
+    versus_score: "{0} {1}: {2}% (+-{3})",
     sim_seed: "Seed: {0}",
     near_equal: "~ setara",
 };
 
 static EN: Messages = Messages {
-    cli_about: "Domins - gaple assistant",
+    cli_about: "Domins - gaple research sandbox",
     cli_play: "Start an interactive game",
     cli_sim: "Run a simulation",
     cli_lang: "Display language",
@@ -351,7 +355,7 @@ static EN: Messages = Messages {
     cli_help: "Print help",
     cli_error_label: "Error",
     cli_invalid_args: "Invalid command-line arguments. Use --help for assistance.",
-    welcome: "Domins - gaple assistant. Type 'help' anytime.",
+    welcome: "Domins - gaple research sandbox. Type 'help' anytime.",
     goodbye: "Goodbye.",
     mode_label: "Mode",
     variant_label: "Rules",
@@ -479,6 +483,8 @@ static EN: Messages = Messages {
     sim_diff: "Difference: {0} points",
     sim_time: "Time: {0} seconds",
     sim_noise: "Difference is within the noise range. Increase the number of rounds.",
+    versus_header: "{0} (A) vs {1} (B), {2} mode, {3} deals x 2 seatings",
+    versus_score: "{0} {1}: {2}% (+-{3})",
     sim_seed: "Seed: {0}",
     near_equal: "~ equal",
 };

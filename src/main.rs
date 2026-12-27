@@ -2,13 +2,14 @@ use clap::{CommandFactory, FromArgMatches};
 use domins::cli::{Cli, Commands};
 use domins::front::color::{bold, cyan};
 use domins::front::round::{play_round, setup_round};
-use domins::front::simulation::run_sim_config;
+use domins::front::simulation::{run_sim_config, run_versus_config};
 use domins::i18n;
 use domins::mode::Mode;
 use domins::player::Player;
 use domins::rng::time_seed;
 use domins::rules::Variant;
 use domins::sim::SimConfig;
+use domins::versus::VersusConfig;
 
 fn main() {
     // Fixed language detection of arguments for runtime messages in game.
@@ -114,6 +115,26 @@ fn main() {
                 seed: seed.unwrap_or_else(time_seed),
             };
             run_sim_config(cfg);
+        }
+
+        Commands::Versus {
+            lang,
+            a,
+            b,
+            mode,
+            games,
+            rule,
+            seed,
+        } => {
+            i18n::set_lang(lang);
+            run_versus_config(VersusConfig {
+                a,
+                b,
+                mode,
+                rule,
+                deals: games,
+                seed: seed.unwrap_or_else(time_seed),
+            });
         }
     }
 }
