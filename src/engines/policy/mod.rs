@@ -1,0 +1,113 @@
+//! Move-choosing policies. To add one:
+//! 1. Create a file in this folder with a type that implements [`Policy`].
+//! 2. Declare the module below and add the type to [`POLICIES`].
+
+use crate::board::Side;
+use crate::bot::View;
+use crate::rng::Rng;
+use crate::tile::Tile;
+use std::fmt;
+
+mod greedy;
+mod lock_aware;
+
+pub use greedy::Greedy;
+pub use lock_aware::LockAware;
+
+pub trait Policy: fmt::Debug + Sync {
+    /// Name used on the command line. Must be unique.
+    fn name(&self) -> &'static str;
+
+    /// Other accepted names.
+    fn aliases(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// Name shown to the user.
+    fn label(&self) -> &'static str {
+        self.name()
+    }
+
+    /// Picks one of `moves`. Return `None` only when `moves` is empty.
+    /// Called very often inside simulations, so keep it fast.
+    fn choose(&self, view: &View, moves: &[(Tile, Side)], rng: &mut Rng) -> Option<(Tile, Side)>;
+}
+
+/// A policy that can be copied around freely.
+pub type PolicyRef = &'static dyn Policy;
+
+/// Every policy that can be selected by name.
+pub static POLICIES: &[PolicyRef] = &[&Greedy, &LockAware];
+
+/// Looks a policy up by name, label, or alias (case-insensitive).
+pub fn find(value: &str) -> Result<PolicyRef, String> {
+    let value = value.trim();
+    POLICIES
+        .iter()
+        .copied()
+        .find(|p| {
+            [p.name(), p.label()]
+                .iter()
+                .chain(p.aliases())
+                .any(|n| n.eq_ignore_ascii_case(value))
+        })
+        .ok_or_else(|| {
+            let names: Vec<&str> = POLICIES.iter().map(|p| p.name()).collect();
+            format!("{} ({})", crate::i18n::msg().err_policy, names.join(", "))
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::board::Board;
+    use crate::bot::Memory;
+    use crate::mode::Mode;
+    use crate::player::Player;
+
+    #[test]
+    fn finds_policies_by_name_and_alias() {
+        assert_eq!(find("greedy").unwrap().name(), "greedy");
+        assert_eq!(find("Kunci").unwrap().name(), "lock-aware");
+        assert!(find("acak").is_err());
+    }
+
+    /// New policies are checked automatically once they are registered.
+    #[test]
+    fn every_policy_has_unique_names_and_returns_a_legal_move() {
+        let mut seen = Vec::new();
+        let tile = |a, b| Tile::new(a, b).unwrap();
+        let hands = [
+            vec![tile(0, 1), tile(5, 5)],
+            vec![tile(1, 1)],
+            vec![tile(2, 2)],
+            vec![tile(3, 3)],
+        ];
+        let board = Board::new();
+        let moves = board.legal_moves(&hands[0]);
+        for p in POLICIES {
+            for name in [p.name()].iter().chain(p.aliases()) {
+                let name = name.to_lowercase();
+                assert!(!seen.contains(&name), "duplicate name: {name}");
+                seen.push(name);
+            }
+            let view = View::new(
+                Mode::Duo,
+                board,
+                Player::ME,
+                &hands,
+                [0; 7],
+                0,
+                Memory::default(),
+            );
+            let mut rng = Rng::new(1);
+            let choice = p.choose(&view, &moves, &mut rng).expect("a move");
+            assert!(
+                moves.contains(&choice),
+                "{} chose an illegal move",
+                p.name()
+            );
+            assert!(p.choose(&view, &[], &mut rng).is_none());
+        }
+    }
+}

@@ -34,7 +34,10 @@ fn explain_shows_measured_numbers() {
     let input = "00 12 34 56 11 22 33\nq\ny\n";
     let (ok, out) = domins(&["play", "-f", "1", "--explain"], input);
     assert!(ok, "{out}");
-    assert!(out.contains("opp passes") && out.contains("worlds"), "{out}");
+    assert!(
+        out.contains("opp passes") && out.contains("worlds"),
+        "{out}"
+    );
 }
 
 #[test]

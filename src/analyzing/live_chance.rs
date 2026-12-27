@@ -1,9 +1,10 @@
 use crate::board::Board;
-use crate::bot::{self, Memory, Policy, View};
+use crate::bot::{self, Memory, View};
 use crate::engine::sample_world;
 use crate::knowledge::Knowledge;
 use crate::mode::{Finish, Mode};
 use crate::player::Player;
+use crate::policy::PolicyRef;
 use crate::rng::Rng;
 use crate::state::GameState;
 use crate::tile::Tile;
@@ -53,7 +54,7 @@ fn blocked_finish(hands: &[Vec<Tile>; 4]) -> Finish {
 fn play_out(
     state: &GameState,
     mode: Mode,
-    policy: Policy,
+    policy: PolicyRef,
     start_hands: &[Vec<Tile>; 4],
     rng: &mut Rng,
 ) -> f64 {
@@ -73,16 +74,8 @@ fn play_out(
             moves.retain(|(t, _)| rule.allows(*t));
         }
         let choice = {
-            let view = View {
-                mode,
-                board,
-                me: turn,
-                hands: &hands,
-                played_count: count,
-                played_pips: pips,
-                memory,
-            };
-            bot::choose(policy, &view, &moves, rng)
+            let view = View::new(mode, board, turn, &hands, count, pips, memory);
+            policy.choose(&view, &moves, rng)
         };
         match choice {
             None => {
@@ -116,7 +109,7 @@ fn play_out(
 pub fn current_chance(
     state: &GameState,
     mode: Mode,
-    policy: Policy,
+    policy: PolicyRef,
     samples: usize,
     seed: u64,
 ) -> Option<Chance> {
@@ -150,6 +143,7 @@ mod tests {
     use super::*;
     use crate::board::Side;
     use crate::moves::Action;
+    use crate::policy;
 
     fn t(x: u8, y: u8) -> Tile {
         Tile::new(x, y).unwrap()
@@ -171,7 +165,7 @@ mod tests {
     fn chance_at_round_start() {
         let g = GameState::new(&sample_hand(), Player::ME).unwrap();
         for mode in [Mode::Duo, Mode::Solo] {
-            let c = current_chance(&g, mode, Policy::LockAware, 100, 3).unwrap();
+            let c = current_chance(&g, mode, &policy::LockAware, 100, 3).unwrap();
             assert!((0.0..=1.0).contains(&c.value));
             assert_eq!(c.samples, 100);
         }
@@ -182,15 +176,15 @@ mod tests {
         let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         g.apply(Action::Play(t(6, 6), Side::Left)).unwrap();
         g.apply(Action::Play(t(4, 6), Side::Left)).unwrap(); // P1.
-        let c = current_chance(&g, Mode::Solo, Policy::Greedy, 100, 3).unwrap();
+        let c = current_chance(&g, Mode::Solo, &policy::Greedy, 100, 3).unwrap();
         assert!((0.0..=1.0).contains(&c.value));
     }
 
     #[test]
     fn same_seed_produces_same_results() {
         let g = GameState::new(&sample_hand(), Player::ME).unwrap();
-        let a = current_chance(&g, Mode::Solo, Policy::LockAware, 50, 7).unwrap();
-        let b = current_chance(&g, Mode::Solo, Policy::LockAware, 50, 7).unwrap();
+        let a = current_chance(&g, Mode::Solo, &policy::LockAware, 50, 7).unwrap();
+        let b = current_chance(&g, Mode::Solo, &policy::LockAware, 50, 7).unwrap();
         assert_eq!(a.value, b.value);
     }
 
@@ -211,6 +205,6 @@ mod tests {
             g.apply(Action::Pass).unwrap();
         }
         assert!(g.is_over());
-        assert!(current_chance(&g, Mode::Solo, Policy::Greedy, 10, 1).is_none());
+        assert!(current_chance(&g, Mode::Solo, &policy::Greedy, 10, 1).is_none());
     }
 }

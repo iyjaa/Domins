@@ -115,6 +115,30 @@ impl GameState {
         someone_out || blocked
     }
 
+    /// Whether an earlier pass shows that `player` cannot hold `tile`.
+    fn contradicts_pass(&self, player: Player, tile: Tile) -> bool {
+        let mut board = Board::new();
+        for m in &self.history {
+            match m.action {
+                Action::Play(t, side) => {
+                    // History contains only validated moves.
+                    let _ = board.place(t, side);
+                }
+                Action::Pass if m.player == player => {
+                    let shown = match board.ends() {
+                        Some((l, r)) => tile.fits(l) || tile.fits(r),
+                        None => self.rule.excluded_by_pass().contains(&tile),
+                    };
+                    if shown {
+                        return true;
+                    }
+                }
+                Action::Pass => {}
+            }
+        }
+        false
+    }
+
     /// Records a move for the current player.
     /// If invalid, returns a short message and leaves the state unchanged.
     pub fn apply(&mut self, action: Action) -> Result<Move, String> {
@@ -163,6 +187,12 @@ impl GameState {
                         }
                     };
                     return Err(message);
+                }
+                if self.contradicts_pass(player, tile) {
+                    return Err(crate::i18n::fill(
+                        crate::i18n::msg().err_contradicts_pass,
+                        &[&tile.to_string()],
+                    ));
                 }
                 // If the tile does not fit, the board remains unchanged.
                 self.board.place(tile, side).map_err(|e| e.to_string())?;
@@ -252,6 +282,22 @@ mod tests {
         g.apply(Action::Pass).unwrap();
         assert_eq!(g.current_player(), Player::ME);
         assert!(g.apply(Action::Pass).is_err()); // You have 2-3.
+    }
+
+    #[test]
+    fn rejects_tile_that_contradicts_an_earlier_pass() {
+        let p1 = Player::all()[1];
+        let mut g = GameState::new(&sample_hand(), p1).unwrap();
+        g.apply(Action::Play(t(2, 2), Side::Left)).unwrap(); // P1 (index 1).
+        g.apply(Action::Pass).unwrap(); // Index 2 has no 2.
+        g.apply(Action::Play(t(2, 4), Side::Left)).unwrap(); // Ends: 4 | 2.
+        g.apply(Action::Play(t(2, 3), Side::Right)).unwrap(); // Me.
+        g.apply(Action::Play(t(3, 4), Side::Right)).unwrap(); // Index 1.
+        let before = g.history().len();
+        assert!(g.apply(Action::Play(t(2, 4), Side::Left)).is_err()); // Already played.
+        assert!(g.apply(Action::Play(t(2, 5), Side::Left)).is_err()); // Passed on 2.
+        assert_eq!(g.history().len(), before);
+        assert!(g.apply(Action::Play(t(4, 6), Side::Left)).is_ok());
     }
 
     #[test]

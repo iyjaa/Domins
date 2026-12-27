@@ -11,10 +11,10 @@ use domins::rules::Variant;
 use domins::sim::SimConfig;
 
 fn main() {
-    // Tetap deteksi bahasa dari argumen untuk pesan runtime di dalam game.
+    // Fixed language detection of arguments for runtime messages in game.
     i18n::set_lang(i18n::lang_from_args(std::env::args_os().skip(1)));
 
-    // Jangan pakai i18n::configure_cli agar help Clap tetap English & konsisten.
+    // Don't use i18n::configure_cli to keep Clap's help in English & consistent.
     let command = Cli::command();
 
     let matches = match command.try_get_matches_from(std::env::args_os()) {
@@ -101,6 +101,7 @@ fn main() {
             engine_policy,
             opponent_policy,
             rule,
+            seed,
         } => {
             i18n::set_lang(lang);
             let cfg = SimConfig {
@@ -110,7 +111,7 @@ fn main() {
                 worlds,
                 engine_policy,
                 opponent_policy,
-                seed: time_seed(),
+                seed: seed.unwrap_or_else(time_seed),
             };
             run_sim_config(cfg);
         }

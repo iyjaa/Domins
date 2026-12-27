@@ -1,9 +1,9 @@
-use clap::{builder::PossibleValue, Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum, builder::PossibleValue};
 
-use crate::bot::Policy;
 use crate::i18n::Lang;
 use crate::mode::Mode;
 use crate::player::Player;
+use crate::policy::{self, PolicyRef};
 use crate::rules::{OpeningRule, Variant};
 
 #[derive(Parser, Debug)]
@@ -70,16 +70,20 @@ pub enum Commands {
         worlds: usize,
 
         /// Engine policy
-        #[arg(long, default_value = "lock-aware")]
-        engine_policy: Policy,
+        #[arg(long, default_value = "lock-aware", value_parser = policy::find)]
+        engine_policy: PolicyRef,
 
         /// Opponent policy
-        #[arg(long, default_value = "greedy")]
-        opponent_policy: Policy,
+        #[arg(long, default_value = "greedy", value_parser = policy::find)]
+        opponent_policy: PolicyRef,
 
         /// Opening rule
         #[arg(short, long, default_value = "double")]
         rule: OpeningRule,
+
+        /// Random seed, to reproduce a run
+        #[arg(long)]
+        seed: Option<u64>,
     },
 }
 

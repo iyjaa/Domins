@@ -242,9 +242,12 @@ pub fn show_my_turn_hint(state: &GameState, engine: &mut Engine) -> Option<Advic
                 );
                 println!("{}", paint("1;33", &head));
             }
-            for o in options.iter().take(5) {
+            for (i, o) in options.iter().take(5).enumerate() {
+                let close =
+                    i > 0 && options[0].score - o.score <= options[0].std_error.hypot(o.std_error);
+                let mark = if close { i18n::msg().near_equal } else { "" };
                 let line = format!(
-                    "  {} {:<5} {:>3.0}%",
+                    "  {} {:<5} {:>3.0}% {mark}",
                     o.tile,
                     side_name(o.side),
                     o.score * 100.0

@@ -5,6 +5,6 @@ pub mod result;
 pub mod round;
 pub mod simulation;
 
-use crate::bot::Policy;
-pub const POLICY: Policy = Policy::LockAware;
+use crate::policy::{self, PolicyRef};
+pub const POLICY: PolicyRef = &policy::LockAware;
 pub mod tui;

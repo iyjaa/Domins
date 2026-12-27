@@ -1,8 +1,9 @@
-use crate::bot::{self, Memory, Policy, View};
+use crate::bot::{self, Memory, View};
 use crate::engine::{Advice, Budget, Engine};
 use crate::mode::{Finish, Mode};
 use crate::moves::Action;
 use crate::player::Player;
+use crate::policy::PolicyRef;
 use crate::rng::Rng;
 use crate::rules::OpeningRule;
 use crate::state::GameState;
@@ -21,9 +22,9 @@ pub struct SimConfig {
     /// Number of sampled worlds per engine decision.
     pub worlds: usize,
     /// How the engine models other players.
-    pub engine_policy: Policy,
+    pub engine_policy: PolicyRef,
     /// How the three other players (and baseline P0) actually play.
-    pub opponent_policy: Policy,
+    pub opponent_policy: PolicyRef,
     pub seed: u64,
 }
 
@@ -34,6 +35,8 @@ pub struct SimResult {
     pub baseline: f64,
     /// Average score when P0 is assisted by the engine.
     pub with_engine: f64,
+    /// Standard error of the per-deal difference (both runs share each deal).
+    pub diff_error: f64,
 }
 
 /// Standard error estimate for mean p across n rounds.
@@ -57,7 +60,7 @@ fn deal(rng: &mut Rng) -> Hands {
 
 #[allow(clippy::too_many_arguments)]
 fn bot_action(
-    policy: Policy,
+    policy: PolicyRef,
     mode: Mode,
     state: &GameState,
     player: Player,
@@ -67,16 +70,16 @@ fn bot_action(
     rng: &mut Rng,
 ) -> Action {
     let moves = state.legal_moves(&hands[player.index()]);
-    let view = View {
+    let view = View::new(
         mode,
-        board: state.board(),
-        me: player,
+        state.board(),
+        player,
         hands,
-        played_count: count,
-        played_pips: pips,
-        memory: Memory::from_state(state),
-    };
-    match bot::choose(policy, &view, &moves, rng) {
+        count,
+        pips,
+        Memory::from_state(state),
+    );
+    match policy.choose(&view, &moves, rng) {
         Some((tile, side)) => Action::Play(tile, side),
         None => Action::Pass,
     }
@@ -177,6 +180,8 @@ pub fn run<F: FnMut(usize, usize)>(cfg: &SimConfig, mut on_progress: F) -> SimRe
     let mut rng = Rng::new(cfg.seed);
     let mut base = 0.0;
     let mut eng = 0.0;
+    let mut diff = 0.0;
+    let mut diff_sq = 0.0;
     for g in 0..cfg.games {
         let hands = deal(&mut rng);
         let first = match cfg.rule {
@@ -190,8 +195,12 @@ pub fn run<F: FnMut(usize, usize)>(cfg: &SimConfig, mut on_progress: F) -> SimRe
             .seed
             .wrapping_add((g as u64).wrapping_mul(7919))
             .wrapping_add(1);
-        base += play_game(cfg, &hands, first, false, seed);
-        eng += play_game(cfg, &hands, first, true, seed);
+        let b = play_game(cfg, &hands, first, false, seed);
+        let e = play_game(cfg, &hands, first, true, seed);
+        base += b;
+        eng += e;
+        diff += e - b;
+        diff_sq += (e - b) * (e - b);
         on_progress(g + 1, cfg.games);
     }
     let n = cfg.games.max(1) as f64;
@@ -199,12 +208,14 @@ pub fn run<F: FnMut(usize, usize)>(cfg: &SimConfig, mut on_progress: F) -> SimRe
         games: cfg.games,
         baseline: base / n,
         with_engine: eng / n,
+        diff_error: ((diff_sq / n - (diff / n).powi(2)).max(0.0) / n).sqrt(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::policy;
 
     #[test]
     fn simulation_with_opening_rules() {
@@ -228,8 +239,8 @@ mod tests {
             games: 6,
             mode,
             worlds: 5,
-            engine_policy: Policy::LockAware,
-            opponent_policy: Policy::Greedy,
+            engine_policy: &policy::LockAware,
+            opponent_policy: &policy::Greedy,
             seed: 11,
         }
     }

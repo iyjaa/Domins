@@ -90,6 +90,7 @@ pub struct Messages {
     pub err_tile_played: &'static str,
     pub err_tile_not_in_hand: &'static str,
     pub err_tile_in_hand: &'static str,
+    pub err_contradicts_pass: &'static str,
     pub err_wrong_hand_size: &'static str,
     pub err_duplicate_tile: &'static str,
     pub err_tile_does_not_fit: &'static str,
@@ -174,6 +175,8 @@ pub struct Messages {
     pub sim_diff: &'static str,
     pub sim_time: &'static str,
     pub sim_noise: &'static str,
+    pub sim_seed: &'static str,
+    pub near_equal: &'static str,
 }
 
 static ID: Messages = Messages {
@@ -239,6 +242,7 @@ static ID: Messages = Messages {
     err_tile_played: "{} sudah keluar",
     err_tile_not_in_hand: "kamu tidak punya {}",
     err_tile_in_hand: "{} ada di tanganmu",
+    err_contradicts_pass: "{} bertentangan dengan pass pemain ini sebelumnya. Cek input, atau ketik 'u' untuk undo.",
     err_wrong_hand_size: "harus tepat {} batu",
     err_duplicate_tile: "batu {} dobel",
     err_tile_does_not_fit: "batu tidak cocok dengan ujung meja",
@@ -323,6 +327,8 @@ static ID: Messages = Messages {
     sim_diff: "Selisih: {0} poin",
     sim_time: "Waktu: {0} detik",
     sim_noise: "Selisih masih dalam batas kebetulan. Tambah jumlah ronde.",
+    sim_seed: "Seed: {0}",
+    near_equal: "~ setara",
 };
 
 static EN: Messages = Messages {
@@ -388,6 +394,7 @@ static EN: Messages = Messages {
     err_tile_played: "{} has already been played",
     err_tile_not_in_hand: "you do not have {}",
     err_tile_in_hand: "{} is in your hand",
+    err_contradicts_pass: "{} contradicts an earlier pass by this player. Check your input, or type 'u' to undo.",
     err_wrong_hand_size: "hand must contain exactly {} tiles",
     err_duplicate_tile: "duplicate tile {}",
     err_tile_does_not_fit: "tile does not fit either end of the board",
@@ -472,6 +479,8 @@ static EN: Messages = Messages {
     sim_diff: "Difference: {0} points",
     sim_time: "Time: {0} seconds",
     sim_noise: "Difference is within the noise range. Increase the number of rounds.",
+    sim_seed: "Seed: {0}",
+    near_equal: "~ equal",
 };
 
 pub fn messages(lang: Lang) -> &'static Messages {

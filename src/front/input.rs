@@ -146,8 +146,6 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
     }
 }
 
-
-
 pub fn ask_hand() -> Option<Vec<Tile>> {
     loop {
         let line = read_line(i18n::msg().prompt_hand)?;

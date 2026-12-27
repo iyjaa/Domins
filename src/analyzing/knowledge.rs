@@ -107,7 +107,6 @@ impl Knowledge {
             .filter(|&t| self.can_hold(player, t))
             .collect()
     }
-
 }
 
 #[cfg(test)]

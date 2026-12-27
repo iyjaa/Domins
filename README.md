@@ -83,11 +83,29 @@ Inside those simulated rounds, moves are chosen by a **policy**:
 
 There are **only two policies, Greedy and LockAware**. LockAware has basic teamwork, but it follows fixed rules: it does not plan ahead with a partner or learn how real players behave.
 
+## Reproducing the Benchmark
+
+```bash
+domins sim -m duo -g 10000 -w 100 --rule double --seed 1
+```
+
+## Adding a Policy
+
+1. Create a file in `src/engines/policy/` with a type that implements the `Policy` trait (`name` and `choose`).
+2. Declare the module in `policy/mod.rs` and add the type to `POLICIES`.
+3. Run `cargo test`, then compare it:
+
+```bash
+domins sim -m duo -g 10000 --seed 1 --engine-policy your-policy
+```
+
+`--engine-policy` is how the engine models players in its simulations. A policy only sees its own hand and public information.
+
 ## Strengths
 
 - No LLM; the logic can be read in the source
 - Uses pass information, with basic teamwork in duo mode
-- In a duo simulation against Greedy bots (10,000 rounds, 100 worlds), Domins won 63.9% vs 50.2% for a regular bot
+- In a duo simulation against Greedy bots (10,000 rounds, 100 worlds), Domins won 63.5% vs 50.0% for a regular bot (seed 1)
 - Runs on a phone
 
 ## Weaknesses

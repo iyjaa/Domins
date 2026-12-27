@@ -1,8 +1,9 @@
 use crate::board::{Board, Side};
-use crate::bot::{self, Memory, Policy, View};
+use crate::bot::{self, Memory, View};
 use crate::knowledge::Knowledge;
 use crate::mode::{Finish, Mode};
 use crate::player::Player;
+use crate::policy::{self, PolicyRef};
 use crate::rng::Rng;
 use crate::state::GameState;
 use crate::tile::Tile;
@@ -63,7 +64,7 @@ pub enum Advice {
 pub struct Engine {
     mode: Mode,
     budget: Budget,
-    policy: Policy,
+    policy: PolicyRef,
     rng: Rng,
 }
 
@@ -72,13 +73,13 @@ impl Engine {
         Engine {
             mode,
             budget,
-            policy: Policy::Greedy,
+            policy: &policy::Greedy,
             rng: Rng::new(seed),
         }
     }
 
     /// How the engine models other players during simulations.
-    pub fn with_policy(mut self, policy: Policy) -> Engine {
+    pub fn with_policy(mut self, policy: PolicyRef) -> Engine {
         self.policy = policy;
         self
     }
@@ -232,7 +233,7 @@ fn blocked(hands: &Hands) -> Finish {
 #[allow(clippy::too_many_arguments)]
 fn rollout(
     mode: Mode,
-    policy: Policy,
+    policy: PolicyRef,
     start_board: Board,
     start_hands: &Hands,
     start_count: [u8; 7],
@@ -271,16 +272,8 @@ fn rollout(
     for _ in 0..MAX_STEPS {
         let moves = board.legal_moves(&hands[turn.index()]);
         let choice = {
-            let view = View {
-                mode,
-                board,
-                me: turn,
-                hands: &hands,
-                played_count: count,
-                played_pips: pips,
-                memory,
-            };
-            bot::choose(policy, &view, &moves, rng)
+            let view = View::new(mode, board, turn, &hands, count, pips, memory);
+            policy.choose(&view, &moves, rng)
         };
         match choice {
             None => {
@@ -351,7 +344,7 @@ mod tests {
     ) -> f64 {
         rollout(
             mode,
-            Policy::Greedy,
+            &policy::Greedy,
             b,
             hands,
             [0; 7],
@@ -385,7 +378,7 @@ mod tests {
     #[test]
     fn lock_aware_bot_also_provides_advice() {
         let g = GameState::new(&sample_hand(), Player::ME).unwrap();
-        let mut e = Engine::new(Mode::Solo, small_budget(), 5).with_policy(Policy::LockAware);
+        let mut e = Engine::new(Mode::Solo, small_budget(), 5).with_policy(&policy::LockAware);
         assert!(matches!(e.advise(&g).unwrap(), Advice::Ranked { .. }));
     }
 

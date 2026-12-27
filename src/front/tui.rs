@@ -192,13 +192,19 @@ impl App {
             }
             Ok(Command::Pass) => Action::Pass,
             Ok(Command::Recommend) if !mine => {
-                return self.log.push((Color::Red, i18n::msg().recommend_only_on_turn.to_string()));
+                return self
+                    .log
+                    .push((Color::Red, i18n::msg().recommend_only_on_turn.to_string()));
             }
             Ok(Command::Recommend) => {
                 let advice = self.engine.advise(state);
                 match advice.map(|a| advice_to_action(&a)) {
                     Ok(Some(a)) => a,
-                    Ok(None) => return self.log.push((Color::Red, i18n::msg().no_recommendation.to_string())),
+                    Ok(None) => {
+                        return self
+                            .log
+                            .push((Color::Red, i18n::msg().no_recommendation.to_string()));
+                    }
                     Err(e) => return self.log.push((Color::Red, e)),
                 }
             }
@@ -236,7 +242,11 @@ impl App {
                 }
                 return;
             }
-            Ok(Command::Help) => return self.log.push((Color::Cyan, "34 [ki|ka] p r u s b 3b x q".into())),
+            Ok(Command::Help) => {
+                return self
+                    .log
+                    .push((Color::Cyan, "34 [ki|ka] p r u s b 3b x q".into()));
+            }
             Ok(Command::Quit) => return,
         };
         self.play(action);
@@ -253,13 +263,11 @@ impl App {
                     Action::Play(tile, _) => tile.to_string(),
                     Action::Pass => "pass".to_string(),
                 };
-                let ends = state
-                    .board()
-                    .ends()
-                    .map_or(String::new(), |(l, r)| {
-                        format!(" → {} {l} · {r}", tr("ujung", "ends"))
-                    });
-                self.log.push((Color::Green, format!("OK: {who} {what}{ends}")));
+                let ends = state.board().ends().map_or(String::new(), |(l, r)| {
+                    format!(" → {} {l} · {r}", tr("ujung", "ends"))
+                });
+                self.log
+                    .push((Color::Green, format!("OK: {who} {what}{ends}")));
                 self.refresh();
             }
             Err(e) => self.log.push((Color::Red, e)),
@@ -300,7 +308,8 @@ impl App {
             if let Some(w) = state.emptied_by() {
                 return self.finish(Finish::Emptied(w));
             }
-            self.log.push((Color::Yellow, i18n::msg().result_blocked.to_string()));
+            self.log
+                .push((Color::Yellow, i18n::msg().result_blocked.to_string()));
             self.pips = [0; 4];
             self.pips[0] = state.my_hand().iter().map(|t| t.pips() as u32).sum();
             // Estimate the result, so the opponents' tiles can be skipped.
@@ -350,7 +359,9 @@ impl App {
         }
         self.hint = match advice {
             Ok(Advice::MustPass) => m.no_matching_tile_hint.to_string(),
-            Ok(Advice::OnlyMove(t, s)) => format!("{}: {t}{}", tr("Satu-satunya", "Only move"), target(s)),
+            Ok(Advice::OnlyMove(t, s)) => {
+                format!("{}: {t}{}", tr("Satu-satunya", "Only move"), target(s))
+            }
             Ok(Advice::Ranked { options, .. }) => options.first().map_or(String::new(), |o| {
                 format!(
                     "{}: {}{} ({:.0}%) · r",
@@ -395,7 +406,10 @@ impl App {
     fn finish(&mut self, finish: Finish) {
         self.winners = self.mode.winners(finish);
         let names: Vec<String> = self.winners.iter().map(|&p| self.mode.label(p)).collect();
-        self.log.push((Color::Yellow, fill(i18n::msg().result_winners, &[&names.join(" & ")])));
+        self.log.push((
+            Color::Yellow,
+            fill(i18n::msg().result_winners, &[&names.join(" & ")]),
+        ));
         self.asking = None;
         self.chance.clear();
         self.done = true;
@@ -478,7 +492,9 @@ impl App {
             table,
         );
         let mut text = vec![
-            Line::from(self.chance.as_str()).fg(self.chance_color).bold(),
+            Line::from(self.chance.as_str())
+                .fg(self.chance_color)
+                .bold(),
             Line::from(unseen).fg(Color::Cyan),
             hand_line(&mine),
         ];
@@ -497,24 +513,27 @@ impl App {
                     .map(|(color, text)| Line::from(text.as_str()).fg(*color))
                     .collect::<Vec<_>>(),
             )
-                .wrap(Wrap { trim: true })
-                .block(Block::new().borders(Borders::TOP).title(" Log ")),
+            .wrap(Wrap { trim: true })
+            .block(Block::new().borders(Borders::TOP).title(" Log ")),
             log,
         );
         f.render_widget(
-            Paragraph::new(format!("> {}_", self.input))
-                .block(
-                    Block::bordered()
-                        .title(self.prompt().bold())
-                        .border_style(Style::new().fg(Color::Green)),
-                ),
+            Paragraph::new(format!("> {}_", self.input)).block(
+                Block::bordered()
+                    .title(self.prompt().bold())
+                    .border_style(Style::new().fg(Color::Green)),
+            ),
             input,
         );
     }
 }
 
 /// One short line per move, so the table keeps its space.
-fn compact_stats(options: &[Scored], worlds: usize, target: impl Fn(Side) -> String) -> Vec<String> {
+fn compact_stats(
+    options: &[Scored],
+    worlds: usize,
+    target: impl Fn(Side) -> String,
+) -> Vec<String> {
     let lines = options.iter().take(2).enumerate().map(|(i, o)| {
         let last = if i == 0 {
             format!("N={worlds}")

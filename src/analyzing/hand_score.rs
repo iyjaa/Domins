@@ -1,6 +1,6 @@
-use crate::bot::Policy;
 use crate::mode::Mode;
 use crate::player::Player;
+use crate::policy;
 use crate::rng::Rng;
 use crate::rules::OpeningRule;
 use crate::sim::{SimConfig, play_game};
@@ -59,8 +59,8 @@ pub fn hand_chance(
         games: samples,
         mode,
         worlds: 0,
-        engine_policy: Policy::LockAware,
-        opponent_policy: Policy::LockAware,
+        engine_policy: &policy::LockAware,
+        opponent_policy: &policy::LockAware,
         seed,
         rule,
     };
