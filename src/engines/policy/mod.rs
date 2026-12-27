@@ -10,9 +10,11 @@ use std::fmt;
 
 mod greedy;
 mod lock_aware;
+mod random;
 
 pub use greedy::Greedy;
 pub use lock_aware::LockAware;
+pub use random::Random;
 
 pub trait Policy: fmt::Debug + Sync {
     /// Name used on the command line. Must be unique.
@@ -37,7 +39,7 @@ pub trait Policy: fmt::Debug + Sync {
 pub type PolicyRef = &'static dyn Policy;
 
 /// Every policy that can be selected by name.
-pub static POLICIES: &[PolicyRef] = &[&Greedy, &LockAware];
+pub static POLICIES: &[PolicyRef] = &[&Greedy, &LockAware, &Random];
 
 /// Looks a policy up by name, label, or alias (case-insensitive).
 pub fn find(value: &str) -> Result<PolicyRef, String> {
@@ -69,7 +71,7 @@ mod tests {
     fn finds_policies_by_name_and_alias() {
         assert_eq!(find("greedy").unwrap().name(), "greedy");
         assert_eq!(find("Kunci").unwrap().name(), "lock-aware");
-        assert!(find("acak").is_err());
+        assert!(find("unknown").is_err());
     }
 
     /// New policies are checked automatically once they are registered.

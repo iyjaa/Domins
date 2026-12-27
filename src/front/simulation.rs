@@ -1,7 +1,11 @@
 use crate::color::{cyan, green, yellow};
 use crate::i18n::{self, fill};
+use crate::mode::Mode;
 use crate::sim::{self, SimConfig};
 use crate::versus::{self, VersusConfig};
+use std::fs::File;
+use std::io::{self, BufWriter, Write};
+use std::path::Path;
 
 pub fn run_sim_config(cfg: SimConfig) {
     let m = i18n::msg();
@@ -56,7 +60,12 @@ pub fn run_sim_config(cfg: SimConfig) {
     );
 }
 
-pub fn run_versus_config(cfg: VersusConfig) {
+pub fn run_versus_config(cfg: VersusConfig, csv: Option<&Path>) -> io::Result<()> {
+    // Open the file first, so a bad path fails before a long run.
+    let mut file = match csv {
+        Some(path) => Some(BufWriter::new(File::create(path)?)),
+        None => None,
+    };
     let m = i18n::msg();
     let header = fill(
         m.versus_header,
@@ -70,7 +79,35 @@ pub fn run_versus_config(cfg: VersusConfig) {
     println!("{}", cyan(&header));
     println!("{}", cyan(&fill(m.sim_seed, &[&cfg.seed.to_string()])));
 
-    let result = versus::run(&cfg);
+    let mut written = Ok(());
+    if let Some(out) = file.as_mut() {
+        written = writeln!(
+            out,
+            "seed,policy_a,policy_b,mode,deal,a_seats,first_player,blocked,a_score"
+        );
+    }
+    let result = versus::run_with(&cfg, |r| {
+        let Some(out) = file.as_mut() else { return };
+        if written.is_ok() {
+            written = writeln!(
+                out,
+                "{},{},{},{},{},{},{},{},{}",
+                cfg.seed,
+                cfg.a.name(),
+                cfg.b.name(),
+                if cfg.mode == Mode::Duo { "duo" } else { "solo" },
+                r.deal,
+                if r.a_first { "1+3" } else { "2+4" },
+                r.first.index() + 1,
+                r.blocked,
+                r.a_score
+            );
+        }
+    });
+    written?;
+    if let Some(out) = file.as_mut() {
+        out.flush()?;
+    }
     let error = format!("{:.1}", result.std_error * 100.0);
     for (side, policy, score) in [
         ("A", cfg.a, result.a_score),
@@ -83,4 +120,5 @@ pub fn run_versus_config(cfg: VersusConfig) {
     if (result.a_score - 0.5).abs() <= 2.0 * result.std_error {
         println!("{}", yellow(m.sim_noise));
     }
+    Ok(())
 }

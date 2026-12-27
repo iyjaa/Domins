@@ -24,7 +24,7 @@ This project is **for experimentation and entertainment only**. It is not meant 
 - Standard rules and **spilang** (the first round opens with 0-0, later rounds with a double)
 - Tile recommendations and live win chance
 - Tracking of unplayed tiles, plus undo
-- Head-to-head policy comparison (`domins versus`)
+- Head-to-head policy comparison (`domins versus`), with CSV export
 - Bot-vs-bot simulator with reproducible seeds
 - English and Indonesian
 - Full-screen terminal interface (`domins play --tui`)
@@ -84,11 +84,12 @@ Recommended: 3-3 (left), win chance 51%
 Inside those simulated rounds, moves are chosen by a **policy**:
 
 - **Greedy**: always plays the highest-pip tile.
+- **Random**: any legal move, used as a baseline.
 - **LockAware**: starts from Greedy, but also keeps its own tiles playable, keeps the partner's numbers open, presses numbers opponents passed on, and weighs whether blocking the board helps or hurts.
 
 ### Why the engine is not complete yet
 
-There are **only two policies, Greedy and LockAware**. LockAware has basic teamwork, but it follows fixed rules: it does not plan ahead with a partner or learn how real players behave.
+There are **only two real strategies, Greedy and LockAware** (`random` is a baseline). LockAware has basic teamwork, but it follows fixed rules: it does not plan ahead with a partner or learn how real players behave.
 
 ## Reproducing the Benchmark
 
@@ -103,6 +104,20 @@ domins versus -a lock-aware -b greedy -g 10000 --seed 1
 ```
 
 Both policies play directly, without the engine. Every deal is played twice with seats swapped, so neither side gets better cards. The result applies only to the rules, mode, and opponents tested.
+
+### Results
+
+10,000 deals, each played twice with seats swapped, `free` rule, seed 1. The number is the win share of the first policy; standard error is about 0.3 points.
+
+| Matchup | Duo | Solo |
+|---|---|---|
+| LockAware vs Greedy | 57.6% | 55.7% |
+| LockAware vs Random | 60.6% | 59.9% |
+| Greedy vs Random | 52.6% | 52.6% |
+
+```bash
+domins versus -a lock-aware -b greedy -g 10000 -m duo --seed 1
+```
 
 ## Adding a Policy
 
@@ -125,7 +140,7 @@ In `sim`, `--engine-policy` is only how the engine models players. A policy only
 
 ## Weaknesses
 
-- Only two rule-based policies
+- Only two simple rule-based strategies
 - The edge is much smaller against stronger bots: about 5 points against LockAware (15,000 rounds, 50 worlds)
 - Opponent hands are estimates, not knowledge
 - Simulation results may not hold against humans; real-game testing is very limited

@@ -5,6 +5,7 @@ use crate::display::{
     show_unseen, show_unseen_number,
 };
 use crate::engine::{Advice, Budget, Engine};
+use crate::flow::{known_first, resolve_play};
 use crate::front::POLICY;
 use crate::i18n::{self, fill};
 use crate::input::{Command, ask_first, ask_hand, ask_side, ask_yes_no, parse_command, read_line};
@@ -51,7 +52,8 @@ pub fn setup_round(
     let hand = ask_hand()?;
 
     let first = match rule {
-        OpeningRule::MustPlay(t) if hand.contains(&t) => {
+        // Same rule as `flow::known_first`, with a message explaining why.
+        OpeningRule::MustPlay(t) if known_first(rule, &hand, None).is_some() => {
             println!(
                 "{}",
                 yellow(&fill(m.player_first_because_holds_tile, &[&t.to_string()],))
@@ -82,20 +84,17 @@ pub fn setup_round(
 }
 
 pub fn handle_play(state: &mut GameState, tile: Tile, side: Option<Side>, mode: Mode) {
-    let sides = state.board().legal_sides(tile);
-    let chosen = match (side, sides.len()) {
-        (Some(s), _) => s,
-        (None, 2) => match ask_side(tile) {
-            Some(s) => s,
+    let action = match resolve_play(state, tile, side) {
+        Some(a) => a,
+        None => match ask_side(tile) {
+            Some(s) => Action::Play(tile, s),
             None => {
                 println!("{}", yellow(&format!("{}.", i18n::msg().cancelled)));
                 return;
             }
         },
-        // One side: use it. No sides: let the state return the error message.
-        _ => sides.first().copied().unwrap_or(Side::Left),
     };
-    let result = state.apply(Action::Play(tile, chosen));
+    let result = state.apply(action);
     report(result, state, mode);
 }
 

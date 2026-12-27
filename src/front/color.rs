@@ -1,3 +1,4 @@
+use crate::flow::{Tone, chance_tone};
 use crate::mode::Mode;
 
 /// Wraps text in a color code. Disable with NO_COLOR=1.
@@ -32,16 +33,10 @@ pub fn bold(t: &str) -> String {
 /// Color code for the win-chance block: green, yellow, or red background
 /// depending on its comparison with the average chance (25% solo, 50% duo).
 pub fn chance_style(value: f64, error: f64, mode: Mode) -> &'static str {
-    let baseline = match mode {
-        Mode::Duo => 0.5,
-        Mode::Solo => 0.25,
-    };
-    if value > baseline + 2.0 * error {
-        "1;32"
-    } else if value < baseline - 2.0 * error {
-        "1;31"
-    } else {
-        "1;33"
+    match chance_tone(value, error, mode) {
+        Tone::Good => "1;32",
+        Tone::Bad => "1;31",
+        Tone::Even => "1;33",
     }
 }
 

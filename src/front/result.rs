@@ -1,6 +1,7 @@
 use crate::color::{bold, cyan, error, green, red, yellow};
 use crate::display::show_unseen;
 use crate::endgame::{self, Verdict};
+use crate::flow::{Tone, my_pips, next_to_ask, verdict_message};
 use crate::i18n::{self, fill};
 use crate::input::{ask_yes_no, is_quit, parse_tiles, read_line};
 use crate::knowledge::Knowledge;
@@ -62,12 +63,11 @@ pub fn ask_remaining_pips(k: &Knowledge, p: Player, mode: Mode) -> Option<u32> {
 pub fn ask_blocked_pips(state: &GameState, mode: Mode) -> Option<[u32; 4]> {
     let k = Knowledge::from_state(state);
     let mut pips = [0u32; 4];
-    pips[Player::ME.index()] = state.my_hand().iter().map(|t| t.pips() as u32).sum();
-    for p in Player::all() {
-        if p == Player::ME || k.remaining(p) == 0 {
-            continue;
-        }
+    pips[Player::ME.index()] = my_pips(state);
+    let mut after = Player::ME;
+    while let Some(p) = next_to_ask(&k, after) {
         pips[p.index()] = ask_remaining_pips(&k, p, mode)?;
+        after = p;
     }
     Some(pips)
 }
@@ -95,17 +95,13 @@ pub fn show_analysis(state: &GameState, mode: Mode) {
         );
         println!("{}", cyan(&line));
     }
-    match a.verdict {
-        Verdict::SureWin => println!("{}", green(i18n::msg().result_sure_win)),
-        Verdict::SureLoss => println!("{}", red(i18n::msg().result_sure_loss)),
-        Verdict::Chance(c) => println!(
-            "{}",
-            yellow(&fill(
-                i18n::msg().result_chance,
-                &[&format!("{:.0}", c * 100.0)],
-            ))
-        ),
-        Verdict::Unknown => error(i18n::msg().result_unknown),
+    let (tone, text) = verdict_message(a.verdict);
+    match tone {
+        Tone::Good => println!("{}", green(&text)),
+        Tone::Even => println!("{}", yellow(&text)),
+        // An unknown result is reported as an error.
+        Tone::Bad if matches!(a.verdict, Verdict::Unknown) => error(&text),
+        Tone::Bad => println!("{}", red(&text)),
     }
 }
 

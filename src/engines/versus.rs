@@ -28,9 +28,23 @@ pub struct VersusResult {
     pub std_error: f64,
 }
 
-/// Plays one round and returns the share of winners sitting in A's seats.
+/// Outcome of one played round, for export and analysis.
+#[derive(Clone, Copy, Debug)]
+pub struct Round {
+    /// Deal number, starting at 1. Each deal has two rounds.
+    pub deal: usize,
+    /// True when A sits in seats 1 and 3, false for seats 2 and 4.
+    pub a_first: bool,
+    pub first: Player,
+    pub blocked: bool,
+    /// Share of winners in A's seats.
+    pub a_score: f64,
+}
+
+/// Plays one round. Returns the share of winners sitting in A's seats and
+/// whether the board ended up blocked.
 /// A sits in seats 1 and 3 when `a_first` is true, otherwise in seats 2 and 4.
-fn play(cfg: &VersusConfig, cards: &Hands, first: Player, a_first: bool, seed: u64) -> f64 {
+fn play(cfg: &VersusConfig, cards: &Hands, first: Player, a_first: bool, seed: u64) -> (f64, bool) {
     let is_a = |p: Player| (p.index() % 2 == 0) == a_first;
     let mut rng = Rng::new(seed);
     let mut state = GameState::new(&cards[0], first)
@@ -70,17 +84,24 @@ fn play(cfg: &VersusConfig, cards: &Hands, first: Player, a_first: bool, seed: u
             pips: std::array::from_fn(|i| hands[i].iter().map(|t| u32::from(t.pips())).sum()),
         },
     };
+    let blocked = matches!(finish, Finish::Blocked { .. });
     let winners = cfg.mode.winners(finish);
-    winners.iter().filter(|&&p| is_a(p)).count() as f64 / winners.len() as f64
+    let share = winners.iter().filter(|&&p| is_a(p)).count() as f64 / winners.len() as f64;
+    (share, blocked)
 }
 
 /// Each deal is played twice with the policies swapping seats, so that
 /// neither side benefits from better cards or from moving first.
 pub fn run(cfg: &VersusConfig) -> VersusResult {
+    run_with(cfg, |_| {})
+}
+
+/// Like [`run`], and calls `on_round` after every round.
+pub fn run_with(cfg: &VersusConfig, mut on_round: impl FnMut(Round)) -> VersusResult {
     let mut rng = Rng::new(cfg.seed);
     let mut sum = 0.0;
     let mut squares = 0.0;
-    for _ in 0..cfg.deals {
+    for index in 0..cfg.deals {
         let cards = deal(&mut rng);
         let first = match cfg.rule {
             OpeningRule::MustPlay(t) => Player::all()
@@ -90,8 +111,18 @@ pub fn run(cfg: &VersusConfig) -> VersusResult {
             _ => Player::all()[rng.below(4)],
         };
         let seed = rng.next_u64();
-        let score =
-            (play(cfg, &cards, first, true, seed) + play(cfg, &cards, first, false, seed)) / 2.0;
+        let mut score = 0.0;
+        for a_first in [true, false] {
+            let (a_score, blocked) = play(cfg, &cards, first, a_first, seed);
+            score += a_score / 2.0;
+            on_round(Round {
+                deal: index + 1,
+                a_first,
+                first,
+                blocked,
+                a_score,
+            });
+        }
         sum += score;
         squares += score * score;
     }

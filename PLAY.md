@@ -10,13 +10,13 @@ domins play [options]
 |---|---|---|
 | `-d`, `--duo` | Duo mode | yes |
 | `-s`, `--solo` | Solo mode | |
-| `-m`, `--mode <rules>` | `standard` or `spilang` | `standard` |
+| `-r`, `--rules <rules>` | `standard` or `spilang` (`-m`, `--mode` still work) | `standard` |
 | `-f`, `--first <1-4>` | First player | asked |
 | `-l`, `--lang <en\|id>` | Language | `en` |
 | `--tui` | Full-screen interface | off |
 | `--explain` | Show statistics behind each recommendation | off |
 
-Example: `domins play --solo -m spilang -l id`
+Example: `domins play --solo -r spilang -l id`
 
 Players are numbered in seating order. P1 is you; in duo mode P3 is your partner.
 
@@ -60,12 +60,12 @@ domins sim [options]
 
 | Option | Description | Default |
 |---|---|---|
-| `-m`, `--mode <solo\|duo>` | Game mode | `solo` |
+| `-m`, `--mode <solo\|duo>` | Game mode | `duo` |
 | `-g`, `--games <n>` | Rounds | `200` |
 | `-w`, `--worlds <n>` | Worlds per decision | `100` |
-| `--engine-policy <p>` | `greedy` or `lock-aware` | `lock-aware` |
-| `--opponent-policy <p>` | `greedy` or `lock-aware` | `greedy` |
-| `-r`, `--rule <rule>` | `free`, `0-0`, or `double` | `double` |
+| `--engine-policy <p>` | `greedy`, `lock-aware`, or `random` | `lock-aware` |
+| `--opponent-policy <p>` | `greedy`, `lock-aware`, or `random` | `greedy` |
+| `-r`, `--rule <rule>` | `free`, `0-0`, or `double` | `free` |
 | `--seed <n>` | Reproduce a run | time-based |
 | `-l`, `--lang <en\|id>` | Language | `en` |
 
@@ -83,7 +83,10 @@ domins versus -a <policy> -b <policy> [options]
 | `-g`, `--games <n>` | Deals, each played twice | `1000` |
 | `-r`, `--rule <rule>` | `free`, `0-0`, or `double` | `free` |
 | `--seed <n>` | Reproduce a run | time-based |
+| `--csv <file>` | Write one row per round | off |
 | `-l`, `--lang <en\|id>` | Language | `en` |
+
+CSV columns: `seed`, `policy_a`, `policy_b`, `mode`, `deal`, `a_seats`, `first_player`, `blocked`, `a_score` (share of winners in A's seats). The two rows of a deal are paired, so compute errors per deal, not per row.
 
 In solo mode each policy controls two opposite seats.
 

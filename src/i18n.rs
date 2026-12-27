@@ -189,13 +189,13 @@ static ID: Messages = Messages {
     cli_solo: "Mode solo (bawaan: duo)",
     cli_variant: "Aturan/varian permainan (biasa, spilang)",
     cli_first: "Nomor pemain pertama (1-4)",
-    cli_mode: "Mode permainan (solo, duo; bawaan: solo)",
+    cli_mode: "Mode permainan (solo, duo; bawaan: duo)",
     cli_games: "Jumlah ronde simulasi (bawaan: 200)",
     cli_worlds: "Jumlah situasi simulasi per langkah (bawaan: 100)",
     cli_engine_policy: "Kebijakan mesin (bawaan: kunci)",
     cli_opponent_policy: "Kebijakan lawan (bawaan: greedy)",
     cli_opening_rule: "Aturan pembuka",
-    cli_opening_rule_default: "balak",
+    cli_opening_rule_default: "bebas",
     cli_usage_heading: "Penggunaan",
     cli_options_heading: "Opsi",
     cli_help: "Tampilkan bantuan",
@@ -343,13 +343,13 @@ static EN: Messages = Messages {
     cli_solo: "Solo mode (default: duo)",
     cli_variant: "Game rules or variant (standard, spilang)",
     cli_first: "First player number (1-4)",
-    cli_mode: "Game mode (solo, duo; default: solo)",
+    cli_mode: "Game mode (solo, duo; default: duo)",
     cli_games: "Number of simulation rounds (default: 200)",
     cli_worlds: "Sampled worlds per engine decision (default: 100)",
     cli_engine_policy: "Engine policy (default: lock-aware)",
     cli_opponent_policy: "Opponent policy (default: greedy)",
     cli_opening_rule: "Opening rule",
-    cli_opening_rule_default: "double",
+    cli_opening_rule_default: "free",
     cli_usage_heading: "Usage",
     cli_options_heading: "Options",
     cli_help: "Print help",
@@ -549,7 +549,7 @@ pub fn configure_cli(mut command: clap::Command) -> clap::Command {
                 .mut_arg("solo", |arg| {
                     arg.help(m.cli_solo).help_heading(m.cli_options_heading)
                 })
-                .mut_arg("mode", |arg| {
+                .mut_arg("rules", |arg| {
                     arg.help(m.cli_variant)
                         .help_heading(m.cli_options_heading)
                         .default_value(m.variant_standard)

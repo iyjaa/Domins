@@ -3,6 +3,7 @@ use crate::board::Side;
 use crate::bot::View;
 use crate::rng::Rng;
 use crate::tile::Tile;
+use std::cmp::Ordering;
 
 /// Plays the tile with the highest pip count, breaking ties randomly.
 #[derive(Debug)]
@@ -24,15 +25,20 @@ impl Policy for Greedy {
         let mut ties = 1usize;
         for &m in rest {
             let pips = m.0.pips();
-            if pips > best_pips {
-                best = m;
-                best_pips = pips;
-                ties = 1;
-            } else if pips == best_pips {
-                ties += 1;
-                if rng.below(ties) == 0 {
+            match pips.cmp(&best_pips) {
+                Ordering::Greater => {
                     best = m;
+                    best_pips = pips;
+                    ties = 1;
                 }
+                Ordering::Equal => {
+                    // Reservoir sampling keeps every tied move equally likely.
+                    ties += 1;
+                    if rng.below(ties) == 0 {
+                        best = m;
+                    }
+                }
+                Ordering::Less => {}
             }
         }
         Some(best)

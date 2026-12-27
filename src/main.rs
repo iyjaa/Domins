@@ -43,7 +43,7 @@ fn main() {
         Commands::Play {
             lang,
             solo,
-            mode,
+            rules,
             first,
             tui,
             explain,
@@ -53,7 +53,7 @@ fn main() {
             domins::explain::set_enabled(explain);
             if tui {
                 let game_mode = if solo { Mode::Solo } else { Mode::Duo };
-                if let Err(e) = domins::front::tui::run(game_mode, mode.into(), first) {
+                if let Err(e) = domins::front::tui::run(game_mode, rules.into(), first) {
                     eprintln!("{e}");
                     std::process::exit(1);
                 }
@@ -62,7 +62,7 @@ fn main() {
             let m = i18n::msg();
 
             let game_mode = if solo { Mode::Solo } else { Mode::Duo };
-            let variant: Variant = mode.into();
+            let variant: Variant = rules.into();
 
             println!("{}", bold(m.welcome));
             println!(
@@ -125,16 +125,21 @@ fn main() {
             games,
             rule,
             seed,
+            csv,
         } => {
             i18n::set_lang(lang);
-            run_versus_config(VersusConfig {
+            let cfg = VersusConfig {
                 a,
                 b,
                 mode,
                 rule,
                 deals: games,
                 seed: seed.unwrap_or_else(time_seed),
-            });
+            };
+            if let Err(e) = run_versus_config(cfg, csv.as_deref()) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
         }
     }
 }

@@ -1,7 +1,10 @@
 //! Full-screen interface: table, info, message log, and input line.
 use crate::board::Side;
-use crate::endgame::{self, Verdict};
+use crate::endgame;
 use crate::engine::{Advice, Budget, Engine, Scored};
+use crate::flow::{
+    Tone, chance_tone, known_first, my_pips, next_to_ask, resolve_play, verdict_message,
+};
 use crate::front::POLICY;
 use crate::i18n::{self, fill};
 use crate::input::{Command, parse_command, parse_tiles};
@@ -13,7 +16,7 @@ use crate::player::Player;
 use crate::result::parse_remaining;
 use crate::rng::time_seed;
 use crate::round::advice_to_action;
-use crate::rules::{OpeningRule, Variant};
+use crate::rules::Variant;
 use crate::state::GameState;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Alignment, Constraint, Layout};
@@ -145,10 +148,7 @@ impl App {
                 Ok(tiles) => self.hand = tiles,
                 Err(e) => return self.log.push((Color::Red, e)),
             }
-            match rule {
-                OpeningRule::MustPlay(t) if self.hand.contains(&t) => Some(Player::ME),
-                _ => self.first_arg,
-            }
+            known_first(rule, &self.hand, self.first_arg)
         } else {
             match line.parse::<Player>() {
                 Ok(p) => Some(p),
@@ -176,20 +176,13 @@ impl App {
         let mine = state.current_player() == Player::ME;
         let action = match parse_command(line) {
             Err(e) => return self.log.push((Color::Red, e)),
-            Ok(Command::Play(tile, side)) => {
-                let sides = state.board().legal_sides(tile);
-                match side {
-                    Some(s) => Action::Play(tile, s),
-                    // Equal ends give the same result on either side.
-                    None if sides.len() == 2
-                        && state.board().ends().is_some_and(|(l, r)| l != r) =>
-                    {
-                        self.pending = Some(tile);
-                        return;
-                    }
-                    None => Action::Play(tile, sides.first().copied().unwrap_or(Side::Left)),
+            Ok(Command::Play(tile, side)) => match resolve_play(state, tile, side) {
+                Some(a) => a,
+                None => {
+                    self.pending = Some(tile);
+                    return;
                 }
-            }
+            },
             Ok(Command::Pass) => Action::Pass,
             Ok(Command::Recommend) if !mine => {
                 return self
@@ -311,34 +304,18 @@ impl App {
             self.log
                 .push((Color::Yellow, i18n::msg().result_blocked.to_string()));
             self.pips = [0; 4];
-            self.pips[0] = state.my_hand().iter().map(|t| t.pips() as u32).sum();
+            self.pips[0] = my_pips(state);
             // Estimate the result, so the opponents' tiles can be skipped.
-            let m = i18n::msg();
             self.chance.clear();
-            let verdict = match endgame::analyze(state, self.mode, 3000, time_seed()).verdict {
-                Verdict::SureWin => (Color::Green, m.result_sure_win.to_string()),
-                Verdict::SureLoss => (Color::Red, m.result_sure_loss.to_string()),
-                Verdict::Chance(c) => (
-                    Color::Yellow,
-                    fill(m.result_chance, &[&format!("{:.0}", c * 100.0)]),
-                ),
-                Verdict::Unknown => (Color::Red, m.result_unknown.to_string()),
-            };
-            self.log.push(verdict);
+            let analysis = endgame::analyze(state, self.mode, 3000, time_seed());
+            let (tone, text) = verdict_message(analysis.verdict);
+            self.log.push((color(tone), text));
             return self.ask_after(Player::ME);
         }
         let m = i18n::msg();
         self.chance = match current_chance(state, self.mode, POLICY, 1000, time_seed()) {
             Some(c) => {
-                // Same thresholds as the classic interface: compare with an even chance.
-                let even = if self.mode == Mode::Duo { 0.5 } else { 0.25 };
-                self.chance_color = if c.value > even + c.error {
-                    Color::Green
-                } else if c.value < even - c.error {
-                    Color::Red
-                } else {
-                    Color::Yellow
-                };
+                self.chance_color = color(chance_tone(c.value, c.error, self.mode));
                 let text = fill(m.win_chance, &[&format!("{:.0}", c.value * 100.0)]);
                 format!("{text} (+-{:.0})", c.error * 100.0)
             }
@@ -381,9 +358,7 @@ impl App {
             return;
         };
         let k = Knowledge::from_state(state);
-        self.asking = Player::all()
-            .into_iter()
-            .find(|&p| p.index() > from.index() && k.remaining(p) > 0);
+        self.asking = next_to_ask(&k, from);
         if self.asking.is_none() {
             self.finish(Finish::Blocked { pips: self.pips });
         }
@@ -525,6 +500,14 @@ impl App {
             ),
             input,
         );
+    }
+}
+
+fn color(tone: Tone) -> Color {
+    match tone {
+        Tone::Good => Color::Green,
+        Tone::Even => Color::Yellow,
+        Tone::Bad => Color::Red,
     }
 }
 

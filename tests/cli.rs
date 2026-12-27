@@ -62,3 +62,26 @@ fn versus_reports_both_policies() {
     assert!(ok, "{out}");
     assert!(out.contains("50.0%"), "{out}");
 }
+
+#[test]
+fn versus_writes_two_rows_per_deal() {
+    let path = std::env::temp_dir().join(format!("domins-{}.csv", std::process::id()));
+    let file = path.to_str().expect("utf-8 path");
+    let args = [
+        "versus", "-a", "random", "-b", "greedy", "-g", "3", "--seed", "1", "--csv", file,
+    ];
+    let (ok, out) = domins(&args, "");
+    assert!(ok, "{out}");
+    let csv = std::fs::read_to_string(&path).expect("csv file");
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(csv.lines().count(), 7, "{csv}");
+    assert!(csv.starts_with("seed,policy_a"), "{csv}");
+}
+
+#[test]
+fn old_play_mode_flag_still_works() {
+    for flag in ["-r", "--rules", "-m", "--mode"] {
+        let (ok, out) = domins(&["play", flag, "spilang", "-f", "1"], "q\ny\n");
+        assert!(ok, "{flag}: {out}");
+    }
+}

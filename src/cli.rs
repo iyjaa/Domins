@@ -35,8 +35,15 @@ pub enum Commands {
         duo: bool,
 
         /// Game rules or variant
-        #[arg(short = 'm', long = "mode", value_enum, default_value = "standard")]
-        mode: VariantArg,
+        #[arg(
+            short = 'r',
+            long = "rules",
+            short_alias = 'm',
+            alias = "mode",
+            value_enum,
+            default_value = "standard"
+        )]
+        rules: VariantArg,
 
         /// First player number (1-4)
         #[arg(short = 'f', long = "first")]
@@ -58,7 +65,7 @@ pub enum Commands {
         lang: Lang,
 
         /// Game mode (solo, duo)
-        #[arg(short, long, default_value = "solo")]
+        #[arg(short, long, default_value = "duo")]
         mode: Mode,
 
         /// Number of simulation rounds
@@ -78,7 +85,7 @@ pub enum Commands {
         opponent_policy: PolicyRef,
 
         /// Opening rule
-        #[arg(short, long, default_value = "double")]
+        #[arg(short, long, default_value = "free")]
         rule: OpeningRule,
 
         /// Random seed, to reproduce a run
@@ -115,6 +122,10 @@ pub enum Commands {
         /// Random seed, to reproduce a run
         #[arg(long)]
         seed: Option<u64>,
+
+        /// Write one CSV row per round to this file
+        #[arg(long)]
+        csv: Option<std::path::PathBuf>,
     },
 }
 
