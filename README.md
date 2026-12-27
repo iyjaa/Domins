@@ -8,6 +8,12 @@ Domins is a terminal sandbox written in Rust for researching gaple and experimen
 
 With it you can compare policies head-to-head, simulate rounds, and inspect the estimated win chance behind each possible move. It assumes you already know basic gaple rules and strategy.
 
+<p align="center">
+  <img src="docs/tui.png" alt="Domins full-screen interface showing the board, win chance, unplayed tile counts, and move log" width="360">
+</p>
+
+*The full-screen interface (`domins play --tui`) running on Android.*
+
 ## Purpose
 
 This project is **for experimentation and entertainment only**. It is not meant to be used as a cheat. Don't use it in a game without the other players knowing, and never for gambling.
