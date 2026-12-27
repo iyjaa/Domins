@@ -4,7 +4,7 @@
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-Domins is a terminal sandbox written in Rust for researching gaple (Indonesian dominoes) and experimenting with move policies. It uses pure computation, no LLM.
+Domins is a terminal sandbox written in Rust for researching gaple and experimenting with move policies. It uses pure computation, no LLM.
 
 With it you can compare policies head-to-head, simulate rounds, and inspect the estimated win chance behind each possible move. It assumes you already know basic gaple rules and strategy.
 
