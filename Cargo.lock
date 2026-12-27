@@ -207,7 +207,7 @@ dependencies = [
 
 [[package]]
 name = "domins"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "clap",
  "ratatui",
