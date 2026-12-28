@@ -2,7 +2,7 @@ Play, experiment, and try your own ideas. You do not need to edit Domins.
 
 # Command line
 
-```text
+```bash
 cargo install domins
 
 domins play --tui                 # full-screen assistant
@@ -15,7 +15,7 @@ Use `domins <command> --help` for every option.
 
 # Recommend a move
 
-```
+```rust
 use domins::board::Side;
 use domins::engine::{Budget, Engine};
 use domins::mode::Mode;
@@ -50,7 +50,7 @@ if state.current_player() == Player::ME {
 Implement [`Policy`](crate::policy::Policy) in your own project
 (`cargo add domins`), then let it play against a built-in one.
 
-```
+```rust
 use domins::board::Side;
 use domins::bot::View;
 use domins::mode::Mode;
@@ -101,7 +101,7 @@ From your own project you can choose any of the
 required tile. A completely new kind of rule has to be added to Domins itself,
 see the [contributor guide](crate::guide::contributor).
 
-```
+```rust
 use domins::mode::Mode;
 use domins::policy::{Greedy, LockAware};
 use domins::rules::OpeningRule;
