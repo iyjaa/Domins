@@ -119,3 +119,19 @@ let result = versus::run(&VersusConfig {
 });
 assert!(result.a_score > 0.0);
 ```
+
+# Glossary
+
+| Term | Meaning |
+|---|---|
+| Deal | One random distribution of the 28 tiles. |
+| Pips | The dots on a tile. `3-5` has 8. |
+| Blocked | Four passes in a row. The lowest pip total wins. |
+| Solo, duo | Every player alone, or P1 and P3 against P2 and P4. |
+| Policy | A strategy that picks one legal move. |
+| Engine | The recommender. It tries each move in many possible worlds. |
+| World | One guess of the hidden hands that agrees with every recorded pass. |
+| Seed | A number that makes a random run repeatable. |
+| Win share | Fraction of wins. A tie splits one win between the winners. |
+| Standard error | How far a measured share may be off by chance. |
+| Noise | A difference too small to tell apart from luck, here under about two standard errors. |

@@ -1,4 +1,6 @@
-//! Move-choosing policies. To add one:
+//! Strategies for choosing a move.
+//!
+//! To add a built-in one:
 //! 1. Create a file in this folder with a type that implements [`Policy`].
 //! 2. Declare the module below and add the type to [`POLICIES`].
 
@@ -19,6 +21,32 @@ pub use random::Random;
 /// A strategy for choosing a move.
 ///
 /// A policy sees its own hand and public information only, through [`View`].
+///
+/// # Example
+///
+/// ```
+/// use domins::board::Side;
+/// use domins::bot::View;
+/// use domins::policy::Policy;
+/// use domins::rng::Rng;
+/// use domins::tile::Tile;
+///
+/// /// Plays the lightest tile first.
+/// #[derive(Debug)]
+/// struct Lightest;
+///
+/// impl Policy for Lightest {
+///     fn name(&self) -> &'static str {
+///         "lightest"
+///     }
+///
+///     fn choose(&self, _view: &View, moves: &[(Tile, Side)], _rng: &mut Rng) -> Option<(Tile, Side)> {
+///         moves.iter().copied().min_by_key(|(tile, _)| tile.pips())
+///     }
+/// }
+/// ```
+///
+/// To compare it with another policy, see [`versus::run`](crate::versus::run).
 pub trait Policy: fmt::Debug + Sync {
     /// Name used on the command line. Must be unique.
     fn name(&self) -> &'static str;

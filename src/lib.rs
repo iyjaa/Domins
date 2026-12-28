@@ -33,20 +33,27 @@
 //! assert!(result.a_score > 0.0 && result.a_score < 1.0);
 //! ```
 
+#[doc(hidden)]
 pub mod analyzing;
 pub mod guide;
 #[doc(hidden)]
 pub mod cli;
+#[doc(hidden)]
 pub mod engines;
 #[doc(hidden)]
 pub mod front;
 #[doc(hidden)]
 pub mod i18n;
+#[doc(hidden)]
 pub mod plays;
 
-// Modules remain available through the legacy paths, such as domins::tile::Tile.
+// The documented paths, such as domins::tile::Tile. The folders above are
+// hidden from the docs so that every module is listed only once.
+#[doc(inline)]
 pub use analyzing::{endgame, explain, hand_score, knowledge, live_chance};
+#[doc(inline)]
 pub use engines::{bot, engine, policy, rng, sim, versus};
 #[doc(hidden)]
 pub use front::{color, display, flow, input, result, round, simulation};
+#[doc(inline)]
 pub use plays::{board, mode, moves, player, rules, state, tile};

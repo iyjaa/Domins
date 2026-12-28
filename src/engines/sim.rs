@@ -27,7 +27,7 @@ pub struct SimConfig {
     pub worlds: usize,
     /// How the engine models other players.
     pub engine_policy: PolicyRef,
-    /// How the three other players (and baseline P0) actually play.
+    /// How the three other players (and P1 in the baseline run) actually play.
     pub opponent_policy: PolicyRef,
     /// Same seed and settings give the same result.
     pub seed: u64,
@@ -38,9 +38,9 @@ pub struct SimConfig {
 pub struct SimResult {
     /// Number of deals played.
     pub games: usize,
-    /// Average score (win 1, tie 0.5) when P0 plays like a regular bot.
+    /// Average score (win 1, tie 0.5) when P1 plays like a regular bot.
     pub baseline: f64,
-    /// Average score when P0 is assisted by the engine.
+    /// Average score when P1 is assisted by the engine.
     pub with_engine: f64,
     /// Standard error of the per-deal difference (both runs share each deal).
     pub diff_error: f64,
@@ -92,7 +92,7 @@ pub(crate) fn bot_action(
     }
 }
 
-/// Plays a full round and returns its score for P0.
+/// Plays a full round and returns its score for P1.
 pub(crate) fn play_game(
     cfg: &SimConfig,
     deal: &Hands,

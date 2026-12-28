@@ -4,7 +4,8 @@ use std::str::FromStr;
 /// Number of players at the table.
 pub const PLAYER_COUNT: u8 = 4;
 
-/// Players 0-3. P0 = you, P2 = your partner, P1 and P3 = opponents.
+/// A seat, shown as P1 to P4. P1 is you, P3 is your partner in duo mode, and
+/// P2 and P4 are opponents. [`Player::index`] counts from 0.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Player(u8);
 
@@ -36,7 +37,7 @@ impl Player {
         Player((self.0 + 1) % PLAYER_COUNT + 1)
     }
 
-    /// Teams: P0 and P2 versus P1 and P3.
+    /// Teams: P1 and P3 versus P2 and P4.
     pub fn same_team(&self, other: Player) -> bool {
         self.0 % 2 == other.0 % 2
     }
