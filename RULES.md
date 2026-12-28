@@ -28,7 +28,9 @@ domins play -r standard
 A local variant.
 
 - Round 1 must open with **0-0**.
-- From round 2, a winner of the previous round opens with a **double**. If the winners tie, any one of them may open. If a blocked round is not counted, Domins limits the choice to the side that can have won, or allows anyone when that is unknown.
+- From round 2, a winner of the previous round opens with a **double**.
+- If winners tie, each draws one tile to decide who opens. Domins does not simulate this draw: enter the player who won it.
+- If a blocked round is not counted, Domins limits the choice to the side that can have won, or allows anyone when that is unknown.
 - A player without a double passes. The next player must then open with a double, and so on until someone does.
 - `--first` applies to the first round only.
 
