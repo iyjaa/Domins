@@ -159,20 +159,19 @@ pub(crate) fn play_game(
         }
     }
 
-    let finish = match Player::all()
-        .into_iter()
-        .find(|p| hands[p.index()].is_empty())
-    {
-        Some(p) => Finish::Emptied(p),
-        None => {
-            let mut left = [0u32; 4];
-            for (i, h) in hands.iter().enumerate() {
-                left[i] = h.iter().map(|t| t.pips() as u32).sum();
-            }
-            Finish::Blocked { pips: left }
-        }
-    };
+    let finish = Finish::from_hands(&hands);
     cfg.mode.value(Player::ME, finish)
+}
+
+/// Who opens a random deal: the holder of the required tile, else anyone.
+pub(crate) fn first_player(rule: OpeningRule, hands: &Hands, rng: &mut Rng) -> Player {
+    match rule {
+        OpeningRule::MustPlay(t) => Player::all()
+            .into_iter()
+            .find(|p| hands[p.index()].contains(&t))
+            .unwrap_or(Player::ME),
+        _ => Player::all()[rng.below(4)],
+    }
 }
 
 /// Runs a simulation. Calls `on_progress(completed, total)` after each round.
@@ -184,13 +183,7 @@ pub fn run<F: FnMut(usize, usize)>(cfg: &SimConfig, mut on_progress: F) -> SimRe
     let mut diff_sq = 0.0;
     for g in 0..cfg.games {
         let hands = deal(&mut rng);
-        let first = match cfg.rule {
-            OpeningRule::MustPlay(t) => Player::all()
-                .into_iter()
-                .find(|p| hands[p.index()].contains(&t))
-                .unwrap_or(Player::ME),
-            _ => Player::all()[rng.below(4)],
-        };
+        let first = first_player(cfg.rule, &hands, &mut rng);
         let seed = cfg
             .seed
             .wrapping_add((g as u64).wrapping_mul(7919))

@@ -1,7 +1,7 @@
 use crate::color::{bold, cyan, error, green, red, yellow};
 use crate::display::show_unseen;
 use crate::endgame::{self, Verdict};
-use crate::flow::{Tone, my_pips, next_to_ask, verdict_message};
+use crate::flow::{Tone, my_pips, next_to_ask, possible_winners, verdict_message};
 use crate::i18n::{self, fill};
 use crate::input::{ask_yes_no, is_quit, parse_tiles, read_line};
 use crate::knowledge::Knowledge;
@@ -73,7 +73,7 @@ pub fn ask_blocked_pips(state: &GameState, mode: Mode) -> Option<[u32; 4]> {
 }
 
 /// Analysis when the game is blocked: based on each player's tile count and unseen tiles.
-pub fn show_analysis(state: &GameState, mode: Mode) {
+pub fn show_analysis(state: &GameState, mode: Mode) -> Verdict {
     let a = endgame::analyze(state, mode, 3000, time_seed());
     println!(
         "{}",
@@ -103,6 +103,7 @@ pub fn show_analysis(state: &GameState, mode: Mode) {
         Tone::Bad if matches!(a.verdict, Verdict::Unknown) => error(&text),
         Tone::Bad => println!("{}", red(&text)),
     }
+    a.verdict
 }
 
 pub fn show_result(state: &GameState, mode: Mode) -> Vec<Player> {
@@ -117,16 +118,16 @@ pub fn show_result(state: &GameState, mode: Mode) -> Vec<Player> {
         None => {
             println!("{}", yellow(i18n::msg().result_blocked));
             show_unseen(state);
-            show_analysis(state, mode);
+            let verdict = show_analysis(state, mode);
             if !ask_yes_no(i18n::msg().prompt_blocked_result) {
-                return Vec::new();
+                return possible_winners(verdict, mode);
             }
             println!("{}", yellow(i18n::msg().result_enter_tiles_hint));
             let pips = match ask_blocked_pips(state, mode) {
                 Some(p) => p,
                 None => {
                     println!("{}", i18n::msg().result_not_calculated);
-                    return Vec::new();
+                    return possible_winners(verdict, mode);
                 }
             };
             let detail: Vec<String> = Player::all()

@@ -1,4 +1,5 @@
 use crate::player::Player;
+use crate::tile::Tile;
 use std::fmt;
 use std::str::FromStr;
 
@@ -15,6 +16,21 @@ pub enum Finish {
     Emptied(Player),
     /// The board is blocked. Contains each player's remaining pip total.
     Blocked { pips: [u32; 4] },
+}
+
+impl Finish {
+    /// The result of a finished round, from each player's remaining tiles.
+    pub fn from_hands(hands: &[Vec<Tile>; 4]) -> Finish {
+        match Player::all()
+            .into_iter()
+            .find(|p| hands[p.index()].is_empty())
+        {
+            Some(p) => Finish::Emptied(p),
+            None => Finish::Blocked {
+                pips: std::array::from_fn(|i| hands[i].iter().map(|t| u32::from(t.pips())).sum()),
+            },
+        }
+    }
 }
 
 impl Mode {

@@ -5,7 +5,7 @@ use crate::display::{
     show_unseen, show_unseen_number,
 };
 use crate::engine::{Advice, Budget, Engine};
-use crate::flow::{known_first, resolve_play};
+use crate::flow::{Opener, opener, resolve_play};
 use crate::front::POLICY;
 use crate::i18n::{self, fill};
 use crate::input::{Command, ask_first, ask_hand, ask_side, ask_yes_no, parse_command, read_line};
@@ -51,25 +51,23 @@ pub fn setup_round(
 
     let hand = ask_hand()?;
 
-    let first = match rule {
-        // Same rule as `flow::known_first`, with a message explaining why.
-        OpeningRule::MustPlay(t) if known_first(rule, &hand, None).is_some() => {
-            println!(
-                "{}",
-                yellow(&fill(m.player_first_because_holds_tile, &[&t.to_string()],))
-            );
-            Player::ME
-        }
-        _ => {
-            if matches!(rule, OpeningRule::MustPlayDouble) && !last_winners.is_empty() {
-                let names: Vec<String> = last_winners.iter().map(|&p| mode.label(p)).collect();
-                println!("{}", yellow(&fill(m.last_winners, &[&names.join(" & ")])));
+    if matches!(rule, OpeningRule::MustPlayDouble) && !last_winners.is_empty() {
+        let names: Vec<String> = last_winners.iter().map(|&p| mode.label(p)).collect();
+        println!("{}", yellow(&fill(m.last_winners, &[&names.join(" & ")])));
+    }
+
+    let first = match opener(rule, &hand, round, first_arg, last_winners) {
+        Opener::Known(p) => {
+            match rule {
+                OpeningRule::MustPlay(t) if hand.contains(&t) => println!(
+                    "{}",
+                    yellow(&fill(m.player_first_because_holds_tile, &[&t.to_string()]))
+                ),
+                _ => {}
             }
-            match first_arg {
-                Some(p) => p,
-                None => ask_first(mode)?,
-            }
+            p
         }
+        Opener::Ask(allowed) => ask_first(mode, &allowed)?,
     };
 
     show_hand_chance(&hand, first, mode, rule);

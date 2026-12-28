@@ -18,11 +18,36 @@ pub enum Tone {
     Bad,
 }
 
-/// The first player, when it is already known. `None` means ask.
-pub fn known_first(rule: OpeningRule, hand: &[Tile], chosen: Option<Player>) -> Option<Player> {
+/// How the opening player of a round is decided.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Opener {
+    Known(Player),
+    /// Ask, and accept only one of these players.
+    Ask(Vec<Player>),
+}
+
+/// `chosen` is the `--first` option, which applies to the first round only.
+/// When a double must open, only the previous winners may do so.
+pub fn opener(
+    rule: OpeningRule,
+    hand: &[Tile],
+    round: u32,
+    chosen: Option<Player>,
+    winners: &[Player],
+) -> Opener {
     match rule {
-        OpeningRule::MustPlay(t) if hand.contains(&t) => Some(Player::ME),
-        _ => chosen,
+        OpeningRule::MustPlay(t) if hand.contains(&t) => return Opener::Known(Player::ME),
+        OpeningRule::MustPlayDouble if !winners.is_empty() => {
+            return match winners {
+                [only] => Opener::Known(*only),
+                _ => Opener::Ask(winners.to_vec()),
+            };
+        }
+        _ => {}
+    }
+    match chosen {
+        Some(p) if round == 1 => Opener::Known(p),
+        _ => Opener::Ask(Player::all().to_vec()),
     }
 }
 
@@ -64,6 +89,20 @@ pub fn verdict_message(verdict: Verdict) -> (Tone, String) {
     }
 }
 
+/// Who can have won a blocked round when the tiles were not entered.
+/// Empty means it cannot be told.
+pub fn possible_winners(verdict: Verdict, mode: Mode) -> Vec<Player> {
+    let mine = match verdict {
+        Verdict::SureWin => true,
+        Verdict::SureLoss => false,
+        _ => return Vec::new(),
+    };
+    Player::all()
+        .into_iter()
+        .filter(|&p| mode.allies(Player::ME, p) == mine)
+        .collect()
+}
+
 /// The next opponent after `after` whose remaining tiles must be asked.
 pub fn next_to_ask(k: &Knowledge, after: Player) -> Option<Player> {
     Player::all()
@@ -87,10 +126,43 @@ mod tests {
     }
 
     #[test]
+    fn a_certain_result_limits_who_can_have_won() {
+        let [me, p2, p3, p4] = Player::all();
+        assert_eq!(possible_winners(Verdict::SureWin, Mode::Solo), vec![me]);
+        assert_eq!(possible_winners(Verdict::SureWin, Mode::Duo), vec![me, p3]);
+        assert_eq!(possible_winners(Verdict::SureLoss, Mode::Duo), vec![p2, p4]);
+        assert!(possible_winners(Verdict::Unknown, Mode::Duo).is_empty());
+    }
+
+    #[test]
     fn holder_of_the_opening_tile_moves_first() {
-        let double_blank = Tile::new(0, 0).unwrap();
-        let rule = OpeningRule::MustPlay(double_blank);
-        assert_eq!(known_first(rule, &[double_blank], None), Some(Player::ME));
-        assert_eq!(known_first(rule, &[], None), None);
+        let blank = Tile::new(0, 0).unwrap();
+        let rule = OpeningRule::MustPlay(blank);
+        assert_eq!(
+            opener(rule, &[blank], 1, None, &[]),
+            Opener::Known(Player::ME)
+        );
+    }
+
+    #[test]
+    fn first_option_applies_to_the_first_round_only() {
+        let p2 = Player::all()[1];
+        let free = OpeningRule::Free;
+        assert_eq!(opener(free, &[], 1, Some(p2), &[]), Opener::Known(p2));
+        assert_eq!(
+            opener(free, &[], 2, Some(p2), &[]),
+            Opener::Ask(Player::all().to_vec())
+        );
+    }
+
+    #[test]
+    fn only_a_previous_winner_opens_with_a_double() {
+        let [_, p2, p3, p4] = Player::all();
+        let rule = OpeningRule::MustPlayDouble;
+        assert_eq!(opener(rule, &[], 2, Some(p2), &[p3]), Opener::Known(p3));
+        assert_eq!(
+            opener(rule, &[], 2, None, &[p2, p4]),
+            Opener::Ask(vec![p2, p4])
+        );
     }
 }

@@ -220,14 +220,6 @@ fn remove_tile(hand: &mut Vec<Tile>, tile: Tile) -> bool {
     }
 }
 
-fn blocked(hands: &Hands) -> Finish {
-    let mut pips = [0u32; 4];
-    for (i, h) in hands.iter().enumerate() {
-        pips[i] = h.iter().map(|t| t.pips() as u32).sum();
-    }
-    Finish::Blocked { pips }
-}
-
 /// Plays one round to completion, starting with your `first` move.
 /// All players (including you afterward) use `policy`.
 #[allow(clippy::too_many_arguments)]
@@ -280,7 +272,7 @@ fn rollout(
                 memory.note_pass(turn, board);
                 passes += 1;
                 if passes >= 4 {
-                    return done(mode.value(me, blocked(&hands)), true);
+                    return done(mode.value(me, Finish::from_hands(&hands)), true);
                 }
             }
             Some((tile, side)) => {
@@ -299,7 +291,7 @@ fn rollout(
         }
         turn = turn.next();
     }
-    done(mode.value(me, blocked(&hands)), true)
+    done(mode.value(me, Finish::from_hands(&hands)), true)
 }
 
 #[cfg(test)]

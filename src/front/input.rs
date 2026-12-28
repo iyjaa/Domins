@@ -170,7 +170,7 @@ pub fn ask_hand() -> Option<Vec<Tile>> {
     }
 }
 
-pub fn ask_first(mode: Mode) -> Option<Player> {
+pub fn ask_first(mode: Mode, allowed: &[Player]) -> Option<Player> {
     let prompt = match mode {
         Mode::Duo => i18n::msg().prompt_first_duo,
         Mode::Solo => i18n::msg().prompt_first_solo,
@@ -184,7 +184,8 @@ pub fn ask_first(mode: Mode) -> Option<Player> {
             return None;
         }
         match line.parse::<Player>() {
-            Ok(p) => return Some(p),
+            Ok(p) if allowed.contains(&p) => return Some(p),
+            Ok(_) => error(i18n::msg().err_not_a_winner),
             Err(e) => error(&e),
         }
     }

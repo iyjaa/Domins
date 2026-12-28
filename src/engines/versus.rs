@@ -7,7 +7,7 @@ use crate::player::Player;
 use crate::policy::PolicyRef;
 use crate::rng::Rng;
 use crate::rules::OpeningRule;
-use crate::sim::{Hands, bot_action, deal};
+use crate::sim::{Hands, bot_action, deal, first_player};
 use crate::state::GameState;
 
 #[derive(Clone, Copy, Debug)]
@@ -75,15 +75,7 @@ fn play(cfg: &VersusConfig, cards: &Hands, first: Player, a_first: bool, seed: u
             .unwrap_or_else(|e| panic!("policy {}: {e}", policy.name()));
     }
 
-    let finish = match Player::all()
-        .into_iter()
-        .find(|p| hands[p.index()].is_empty())
-    {
-        Some(p) => Finish::Emptied(p),
-        None => Finish::Blocked {
-            pips: std::array::from_fn(|i| hands[i].iter().map(|t| u32::from(t.pips())).sum()),
-        },
-    };
+    let finish = Finish::from_hands(&hands);
     let blocked = matches!(finish, Finish::Blocked { .. });
     let winners = cfg.mode.winners(finish);
     let share = winners.iter().filter(|&&p| is_a(p)).count() as f64 / winners.len() as f64;
@@ -103,13 +95,7 @@ pub fn run_with(cfg: &VersusConfig, mut on_round: impl FnMut(Round)) -> VersusRe
     let mut squares = 0.0;
     for index in 0..cfg.deals {
         let cards = deal(&mut rng);
-        let first = match cfg.rule {
-            OpeningRule::MustPlay(t) => Player::all()
-                .into_iter()
-                .find(|p| cards[p.index()].contains(&t))
-                .unwrap_or(Player::ME),
-            _ => Player::all()[rng.below(4)],
-        };
+        let first = first_player(cfg.rule, &cards, &mut rng);
         let seed = rng.next_u64();
         let mut score = 0.0;
         for a_first in [true, false] {

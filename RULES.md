@@ -20,7 +20,7 @@ The rule sets Domins currently supports.
 No opening rule: the first player may open with any tile.
 
 ```bash
-domins play -m standard
+domins play -r standard
 ```
 
 ## Spilang
@@ -28,10 +28,12 @@ domins play -m standard
 A local variant.
 
 - Round 1 must open with **0-0**.
-- From round 2, a winner of the previous round opens with a **double**. Without a double, they pass.
+- From round 2, a winner of the previous round opens with a **double**. If the winners tie, any one of them may open. If a blocked round is not counted, Domins limits the choice to the side that can have won, or allows anyone when that is unknown.
+- A player without a double passes. The next player must then open with a double, and so on until someone does.
+- `--first` applies to the first round only.
 
 ```bash
-domins play -m spilang
+domins play -r spilang
 ```
 
 ## Adding your own rules
