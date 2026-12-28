@@ -37,6 +37,10 @@ This project is **for experimentation and entertainment only**. It is not meant 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/iyjaa/Domins/master/install.sh | sh
 ```
+or via cargo
+```bash
+cargo install domins
+```
 
 Supported: Linux and Alpine (x86_64, aarch64), macOS (Intel, or Apple Silicon through Rosetta), and Termux (aarch64). Windows is not supported yet.
 
