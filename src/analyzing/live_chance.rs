@@ -190,20 +190,7 @@ mod tests {
 
     #[test]
     fn completed_round_is_not_analyzed() {
-        let hand = vec![
-            t(0, 0),
-            t(0, 1),
-            t(0, 2),
-            t(0, 3),
-            t(0, 4),
-            t(1, 1),
-            t(1, 2),
-        ];
-        let mut g = GameState::new(&hand, Player::all()[1]).unwrap();
-        g.apply(Action::Play(t(5, 5), Side::Left)).unwrap();
-        for _ in 0..4 {
-            g.apply(Action::Pass).unwrap();
-        }
+        let g = crate::state::blocked_game();
         assert!(g.is_over());
         assert!(current_chance(&g, Mode::Solo, &policy::Greedy, 10, 1).is_none());
     }

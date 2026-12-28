@@ -2,11 +2,14 @@
 
 use crate::board::Side;
 use crate::endgame::Verdict;
+use crate::engine::Advice;
 use crate::i18n::{self, fill};
+use crate::input::Command;
 use crate::knowledge::Knowledge;
 use crate::mode::Mode;
 use crate::moves::Action;
 use crate::player::Player;
+use crate::round::advice_to_action;
 use crate::rules::OpeningRule;
 use crate::state::GameState;
 use crate::tile::Tile;
@@ -61,6 +64,56 @@ pub fn resolve_play(state: &GameState, tile: Tile, side: Option<Side>) -> Option
         None => sides.first().copied().unwrap_or(Side::Left),
     };
     Some(Action::Play(tile, side))
+}
+
+/// Something to show; each interface renders it its own way.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Info {
+    Unseen,
+    UnseenNumber(u8),
+    Status,
+    Help,
+}
+
+/// What an interface has to do for a command.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Step {
+    Apply(Action),
+    AskSide(Tile),
+    Undo,
+    Show(Info),
+    Quit,
+}
+
+/// Decides what a command means. `advise` is only called for a recommendation
+/// on your own turn.
+pub fn interpret(
+    state: &GameState,
+    command: Command,
+    advise: impl FnOnce(&GameState) -> Result<Advice, String>,
+) -> Result<Step, String> {
+    Ok(match command {
+        Command::Play(tile, side) => match resolve_play(state, tile, side) {
+            Some(action) => Step::Apply(action),
+            None => Step::AskSide(tile),
+        },
+        Command::Pass => Step::Apply(Action::Pass),
+        Command::Recommend => {
+            if state.current_player() != Player::ME {
+                return Err(i18n::msg().recommend_only_on_turn.to_string());
+            }
+            match advice_to_action(&advise(state)?) {
+                Some(action) => Step::Apply(action),
+                None => return Err(i18n::msg().no_recommendation.to_string()),
+            }
+        }
+        Command::Undo => Step::Undo,
+        Command::Unseen => Step::Show(Info::Unseen),
+        Command::UnseenNumber(n) => Step::Show(Info::UnseenNumber(n)),
+        Command::Status => Step::Show(Info::Status),
+        Command::Help => Step::Show(Info::Help),
+        Command::Quit => Step::Quit,
+    })
 }
 
 /// Compares a win chance with an even one.

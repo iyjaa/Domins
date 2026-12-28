@@ -120,17 +120,6 @@ pub fn analyze(state: &GameState, mode: Mode, samples: usize, seed: u64) -> Anal
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::Side;
-    use crate::moves::Action;
-    use crate::tile::Tile;
-
-    fn t(x: u8, y: u8) -> Tile {
-        Tile::new(x, y).unwrap()
-    }
-
-    fn p(n: u8) -> Player {
-        Player::all()[n as usize]
-    }
 
     #[test]
     fn bounds_prove_a_sure_win() {
@@ -160,24 +149,11 @@ mod tests {
 
     #[test]
     fn low_pip_total_wins_when_board_is_blocked() {
-        let hand = vec![
-            t(0, 0),
-            t(0, 1),
-            t(0, 2),
-            t(0, 3),
-            t(0, 4),
-            t(1, 1),
-            t(1, 2),
-        ];
-        let mut g = GameState::new(&hand, p(1)).unwrap();
-        g.apply(Action::Play(t(5, 5), Side::Left)).unwrap();
-        for _ in 0..4 {
-            g.apply(Action::Pass).unwrap();
-        }
+        let g = crate::state::blocked_game();
         assert!(g.is_over());
         let a = analyze(&g, Mode::Solo, 50, 1);
         assert_eq!(a.my_pips, 15);
-        assert_eq!(a.remaining[1], 6);
+        assert_eq!(a.remaining[1], 4);
         assert_eq!(a.verdict, Verdict::SureWin);
     }
 }

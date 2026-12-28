@@ -139,6 +139,38 @@ impl GameState {
         false
     }
 
+    /// Whether the unseen tiles can still be split among the opponents so
+    /// that each gets the right number and none contradicts a pass.
+    /// By Hall's theorem, it is enough that every group of opponents has at
+    /// least as many tiles open to it as it has to hold.
+    fn can_be_dealt(&self) -> bool {
+        let opponents: Vec<Player> = Player::all()
+            .into_iter()
+            .filter(|&p| p != Player::ME)
+            .collect();
+        // For each unseen tile, a bit per opponent who may hold it.
+        let holders: Vec<u8> = Tile::all()
+            .into_iter()
+            .filter(|t| !self.initial_hand.contains(t) && !self.is_played(*t))
+            .map(|t| {
+                opponents
+                    .iter()
+                    .enumerate()
+                    .filter(|&(_, &p)| !self.contradicts_pass(p, t))
+                    .fold(0, |mask, (i, _)| mask | (1 << i))
+            })
+            .collect();
+        (1u8..8).all(|group| {
+            let needed: usize = opponents
+                .iter()
+                .enumerate()
+                .filter(|&(i, _)| group & (1 << i) != 0)
+                .map(|(_, &p)| HAND_SIZE.saturating_sub(self.tiles_played_by(p)))
+                .sum();
+            holders.iter().filter(|&&mask| mask & group != 0).count() >= needed
+        })
+    }
+
     /// Records a move for the current player.
     /// If invalid, returns a short message and leaves the state unchanged.
     pub fn apply(&mut self, action: Action) -> Result<Move, String> {
@@ -201,6 +233,10 @@ impl GameState {
 
         let mv = Move { player, action };
         self.history.push(mv);
+        if !self.can_be_dealt() {
+            self.undo();
+            return Err(crate::i18n::msg().err_impossible.to_string());
+        }
         Ok(mv)
     }
 
@@ -221,6 +257,41 @@ impl GameState {
         }
         board
     }
+}
+
+/// A blocked round that can really happen: every tile with a 0 is played and
+/// both ends show 0. You hold 1-1, 1-3, 1-4 and 2-2 (15 pips) when it ends.
+#[cfg(test)]
+pub(crate) fn blocked_game() -> GameState {
+    let t = |a, b| Tile::new(a, b).unwrap();
+    let hand = [
+        t(0, 0),
+        t(0, 3),
+        t(5, 6),
+        t(1, 1),
+        t(1, 3),
+        t(1, 4),
+        t(2, 2),
+    ];
+    let mut g = GameState::new(&hand, Player::ME).unwrap();
+    g.apply(Action::Play(t(0, 0), Side::Left)).unwrap();
+    for (a, b) in [
+        (0, 1),
+        (1, 2),
+        (0, 2),
+        (0, 3),
+        (3, 4),
+        (0, 4),
+        (0, 5),
+        (5, 6),
+        (0, 6),
+    ] {
+        g.apply(Action::Play(t(a, b), Side::Right)).unwrap();
+    }
+    for _ in 0..4 {
+        g.apply(Action::Pass).unwrap();
+    }
+    g
 }
 
 #[cfg(test)]
@@ -301,6 +372,16 @@ mod tests {
     }
 
     #[test]
+    fn rejects_passes_that_no_deal_can_explain() {
+        let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
+        g.apply(Action::Play(t(0, 1), Side::Left)).unwrap();
+        g.apply(Action::Pass).unwrap();
+        // Two players without a 0 or 1 would need 14 tiles; only 10 unseen fit.
+        assert!(g.apply(Action::Pass).is_err());
+        assert_eq!(g.history().len(), 2);
+    }
+
+    #[test]
     fn undo_restores_previous_state() {
         let mut g = GameState::new(&sample_hand(), Player::ME).unwrap();
         assert!(g.undo().is_none());
@@ -368,20 +449,7 @@ mod tests {
 
     #[test]
     fn round_ends_when_blocked() {
-        let hand = vec![
-            t(0, 0),
-            t(0, 1),
-            t(0, 2),
-            t(0, 3),
-            t(0, 4),
-            t(1, 1),
-            t(1, 2),
-        ];
-        let mut g = GameState::new(&hand, Player::all()[1]).unwrap();
-        g.apply(Action::Play(t(5, 5), Side::Left)).unwrap();
-        for _ in 0..4 {
-            g.apply(Action::Pass).unwrap();
-        }
+        let mut g = blocked_game();
         assert!(g.is_over());
         assert!(g.apply(Action::Pass).is_err());
     }

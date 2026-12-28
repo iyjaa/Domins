@@ -85,3 +85,15 @@ fn old_play_mode_flag_still_works() {
         assert!(ok, "{flag}: {out}");
     }
 }
+
+#[test]
+fn zero_games_or_worlds_are_rejected() {
+    for args in [
+        &["sim", "-g", "0"][..],
+        &["sim", "-w", "0"],
+        &["versus", "-a", "greedy", "-b", "greedy", "-g", "0"],
+    ] {
+        let (ok, out) = domins(args, "");
+        assert!(!ok, "{args:?}: {out}");
+    }
+}

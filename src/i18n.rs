@@ -28,23 +28,6 @@ pub fn current() -> Lang {
 }
 
 pub struct Messages {
-    pub cli_about: &'static str,
-    pub cli_play: &'static str,
-    pub cli_sim: &'static str,
-    pub cli_lang: &'static str,
-    pub cli_solo: &'static str,
-    pub cli_variant: &'static str,
-    pub cli_first: &'static str,
-    pub cli_mode: &'static str,
-    pub cli_games: &'static str,
-    pub cli_worlds: &'static str,
-    pub cli_engine_policy: &'static str,
-    pub cli_opponent_policy: &'static str,
-    pub cli_opening_rule: &'static str,
-    pub cli_opening_rule_default: &'static str,
-    pub cli_usage_heading: &'static str,
-    pub cli_options_heading: &'static str,
-    pub cli_help: &'static str,
     pub cli_error_label: &'static str,
     pub cli_invalid_args: &'static str,
     pub welcome: &'static str,
@@ -91,6 +74,18 @@ pub struct Messages {
     pub err_tile_not_in_hand: &'static str,
     pub err_tile_in_hand: &'static str,
     pub err_not_a_winner: &'static str,
+    pub err_impossible: &'static str,
+    pub tui_ends: &'static str,
+    pub tui_ends_title: &'static str,
+    pub tui_type: &'static str,
+    pub tui_attach: &'static str,
+    pub tui_only_move: &'static str,
+    pub tui_best: &'static str,
+    pub tui_which_number: &'static str,
+    pub tui_equal: &'static str,
+    pub tui_lock: &'static str,
+    pub tui_hand: &'static str,
+    pub tui_help: &'static str,
     pub err_contradicts_pass: &'static str,
     pub err_wrong_hand_size: &'static str,
     pub err_duplicate_tile: &'static str,
@@ -183,23 +178,6 @@ pub struct Messages {
 }
 
 static ID: Messages = Messages {
-    cli_about: "Domins - sandbox riset gaple",
-    cli_play: "Mulai permainan interaktif",
-    cli_sim: "Jalankan simulasi",
-    cli_lang: "Bahasa tampilan",
-    cli_solo: "Mode solo (bawaan: duo)",
-    cli_variant: "Aturan/varian permainan (biasa, spilang)",
-    cli_first: "Nomor pemain pertama (1-4)",
-    cli_mode: "Mode permainan (solo, duo; bawaan: duo)",
-    cli_games: "Jumlah ronde simulasi (bawaan: 200)",
-    cli_worlds: "Jumlah situasi simulasi per langkah (bawaan: 100)",
-    cli_engine_policy: "Kebijakan mesin (bawaan: kunci)",
-    cli_opponent_policy: "Kebijakan lawan (bawaan: greedy)",
-    cli_opening_rule: "Aturan pembuka",
-    cli_opening_rule_default: "bebas",
-    cli_usage_heading: "Penggunaan",
-    cli_options_heading: "Opsi",
-    cli_help: "Tampilkan bantuan",
     cli_error_label: "Kesalahan",
     cli_invalid_args: "Argumen baris perintah tidak valid. Gunakan --help untuk bantuan.",
     welcome: "Domins - sandbox riset gaple. Ketik 'bantu' kapan saja.",
@@ -246,6 +224,18 @@ static ID: Messages = Messages {
     err_tile_not_in_hand: "kamu tidak punya {}",
     err_tile_in_hand: "{} ada di tanganmu",
     err_not_a_winner: "Hanya pemenang ronde sebelumnya yang boleh membuka",
+    err_impossible: "Langkah ini mustahil: sisa kartu tidak bisa terbagi sesuai catatan pass. Cek input, atau ketik 'u' untuk undo.",
+    tui_ends: "ujung",
+    tui_ends_title: "Ujung",
+    tui_type: "Ketik",
+    tui_attach: "panjat",
+    tui_only_move: "Satu-satunya",
+    tui_best: "Saran",
+    tui_which_number: "panjat angka mana?",
+    tui_equal: "setara",
+    tui_lock: "kunci",
+    tui_hand: "Batu: ",
+    tui_help: "34 main · r saran · p pass · u batal · s status · b sisa · x rincian · q keluar",
     err_contradicts_pass: "{} bertentangan dengan pass pemain ini sebelumnya. Cek input, atau ketik 'u' untuk undo.",
     err_wrong_hand_size: "harus tepat {} batu",
     err_duplicate_tile: "batu {} dobel",
@@ -338,23 +328,6 @@ static ID: Messages = Messages {
 };
 
 static EN: Messages = Messages {
-    cli_about: "Domins - gaple research sandbox",
-    cli_play: "Start an interactive game",
-    cli_sim: "Run a simulation",
-    cli_lang: "Display language",
-    cli_solo: "Solo mode (default: duo)",
-    cli_variant: "Game rules or variant (standard, spilang)",
-    cli_first: "First player number (1-4)",
-    cli_mode: "Game mode (solo, duo; default: duo)",
-    cli_games: "Number of simulation rounds (default: 200)",
-    cli_worlds: "Sampled worlds per engine decision (default: 100)",
-    cli_engine_policy: "Engine policy (default: lock-aware)",
-    cli_opponent_policy: "Opponent policy (default: greedy)",
-    cli_opening_rule: "Opening rule",
-    cli_opening_rule_default: "free",
-    cli_usage_heading: "Usage",
-    cli_options_heading: "Options",
-    cli_help: "Print help",
     cli_error_label: "Error",
     cli_invalid_args: "Invalid command-line arguments. Use --help for assistance.",
     welcome: "Domins - gaple research sandbox. Type 'help' anytime.",
@@ -401,6 +374,18 @@ static EN: Messages = Messages {
     err_tile_not_in_hand: "you do not have {}",
     err_tile_in_hand: "{} is in your hand",
     err_not_a_winner: "Only a winner of the previous round may open",
+    err_impossible: "Impossible move: the unseen tiles no longer fit the recorded passes. Check your input, or type 'u' to undo.",
+    tui_ends: "ends",
+    tui_ends_title: "Ends",
+    tui_type: "Type",
+    tui_attach: "attach to",
+    tui_only_move: "Only move",
+    tui_best: "Best",
+    tui_which_number: "attach to which number?",
+    tui_equal: "equal",
+    tui_lock: "lock",
+    tui_hand: "Hand: ",
+    tui_help: "34 play · r best · p pass · u undo · s status · b unseen · x details · q quit",
     err_contradicts_pass: "{} contradicts an earlier pass by this player. Check your input, or type 'u' to undo.",
     err_wrong_hand_size: "hand must contain exactly {} tiles",
     err_duplicate_tile: "duplicate tile {}",
@@ -529,107 +514,6 @@ where
     Lang::Id
 }
 
-pub fn configure_cli(mut command: clap::Command) -> clap::Command {
-    let m = &EN;
-    let help_template = help_template(m);
-    command = command
-        .about(m.cli_about)
-        .help_template(help_template.clone())
-        .disable_help_flag(true)
-        .arg(help_arg(m))
-        .mut_subcommand("play", |subcommand| {
-            subcommand
-                .about(m.cli_play)
-                .help_template(help_template.clone())
-                .disable_help_flag(true)
-                .arg(help_arg(m))
-                .mut_arg("lang", |arg| {
-                    arg.help(m.cli_lang)
-                        .help_heading(m.cli_options_heading)
-                        .hide_default_value(true)
-                        .hide_possible_values(true)
-                })
-                .mut_arg("solo", |arg| {
-                    arg.help(m.cli_solo).help_heading(m.cli_options_heading)
-                })
-                .mut_arg("rules", |arg| {
-                    arg.help(m.cli_variant)
-                        .help_heading(m.cli_options_heading)
-                        .default_value(m.variant_standard)
-                        .hide_default_value(true)
-                        .hide_possible_values(true)
-                })
-                .mut_arg("first", |arg| {
-                    arg.help(m.cli_first)
-                        .help_heading(m.cli_options_heading)
-                        .hide_default_value(true)
-                })
-        })
-        .mut_subcommand("sim", |subcommand| {
-            subcommand
-                .about(m.cli_sim)
-                .help_template(help_template)
-                .disable_help_flag(true)
-                .arg(help_arg(m))
-                .mut_arg("lang", |arg| {
-                    arg.help(m.cli_lang)
-                        .help_heading(m.cli_options_heading)
-                        .hide_default_value(true)
-                        .hide_possible_values(true)
-                })
-                .mut_arg("mode", |arg| {
-                    arg.help(m.cli_mode)
-                        .help_heading(m.cli_options_heading)
-                        .hide_default_value(true)
-                        .hide_possible_values(true)
-                })
-                .mut_arg("games", |arg| {
-                    arg.help(m.cli_games)
-                        .help_heading(m.cli_options_heading)
-                        .hide_default_value(true)
-                })
-                .mut_arg("worlds", |arg| {
-                    arg.help(m.cli_worlds)
-                        .help_heading(m.cli_options_heading)
-                        .hide_default_value(true)
-                })
-                .mut_arg("engine_policy", |arg| {
-                    arg.help(m.cli_engine_policy)
-                        .help_heading(m.cli_options_heading)
-                        .default_value(m.policy_lock)
-                        .hide_default_value(true)
-                })
-                .mut_arg("opponent_policy", |arg| {
-                    arg.help(m.cli_opponent_policy)
-                        .help_heading(m.cli_options_heading)
-                        .hide_default_value(true)
-                })
-                .mut_arg("rule", |arg| {
-                    arg.help(m.cli_opening_rule)
-                        .help_heading(m.cli_options_heading)
-                        .default_value(m.cli_opening_rule_default)
-                        .hide_default_value(true)
-                })
-        });
-    command
-}
-
-fn help_arg(messages: &Messages) -> clap::Arg {
-    clap::Arg::new("help")
-        .short('h')
-        .long("help")
-        .action(clap::ArgAction::Help)
-        .help_heading(messages.cli_options_heading)
-        .help(messages.cli_help)
-}
-
-fn help_template(messages: &Messages) -> String {
-    format!(
-        "{{about-with-newline}}{}: {{usage}}\n\n{{all-args}}\n",
-        messages.cli_usage_heading
-    )
-}
-
 pub fn fill(template: &str, args: &[&str]) -> String {
     let mut result = template.to_string();
     for (index, arg) in args.iter().enumerate() {
@@ -639,29 +523,4 @@ pub fn fill(template: &str, args: &[&str]) -> String {
         result = result.replacen("{}", arg, 1);
     }
     result
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::cli::Cli;
-    use clap::CommandFactory;
-
-    #[test]
-    fn cli_help_is_english_when_game_language_is_indonesian() {
-        set_lang(Lang::Id);
-        let mut command = configure_cli(Cli::command());
-        let mut help = command.render_help().to_string();
-        for subcommand in command.get_subcommands_mut() {
-            help.push_str(&subcommand.render_help().to_string());
-        }
-
-        assert!(help.contains("Usage:"));
-        assert!(help.contains("Options:"));
-        assert!(help.contains("Start an interactive game"));
-        assert!(help.contains("Run a simulation"));
-        assert!(!help.contains("Penggunaan"));
-        assert!(!help.contains("Opsi"));
-        assert!(!help.contains("Bahasa tampilan"));
-    }
 }

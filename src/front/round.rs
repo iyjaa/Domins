@@ -1,14 +1,13 @@
-use crate::board::Side;
 use crate::color::{error, green, yellow};
 use crate::display::{
     print_help, report, show_board, show_chance, show_hand_chance, show_my_turn_hint, show_status,
     show_unseen, show_unseen_number,
 };
 use crate::engine::{Advice, Budget, Engine};
-use crate::flow::{Opener, opener, resolve_play};
+use crate::flow::{Info, Opener, Step, interpret, opener};
 use crate::front::POLICY;
 use crate::i18n::{self, fill};
-use crate::input::{Command, ask_first, ask_hand, ask_side, ask_yes_no, parse_command, read_line};
+use crate::input::{ask_first, ask_hand, ask_side, ask_yes_no, parse_command, read_line};
 use crate::mode::Mode;
 use crate::moves::Action;
 use crate::player::Player;
@@ -16,7 +15,6 @@ use crate::result::show_result;
 use crate::rng::time_seed;
 use crate::rules::{OpeningRule, Variant};
 use crate::state::GameState;
-use crate::tile::Tile;
 
 /// Converts engine advice into an action that can be applied.
 pub fn advice_to_action(advice: &Advice) -> Option<Action> {
@@ -81,21 +79,6 @@ pub fn setup_round(
     }
 }
 
-pub fn handle_play(state: &mut GameState, tile: Tile, side: Option<Side>, mode: Mode) {
-    let action = match resolve_play(state, tile, side) {
-        Some(a) => a,
-        None => match ask_side(tile) {
-            Some(s) => Action::Play(tile, s),
-            None => {
-                println!("{}", yellow(&format!("{}.", i18n::msg().cancelled)));
-                return;
-            }
-        },
-    };
-    let result = state.apply(action);
-    report(result, state, mode);
-}
-
 /// Returns true to start a new round, false to stop.
 pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
     let mut engine = Engine::new(mode, Budget::default(), time_seed()).with_policy(POLICY);
@@ -129,14 +112,28 @@ pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
             continue;
         }
 
-        match parse_command(&line) {
-            Err(e) => error(&e),
-            Ok(Command::Quit) => return None,
-            Ok(Command::UnseenNumber(n)) => show_unseen_number(&state, n),
-            Ok(Command::Help) => print_help(),
-            Ok(Command::Status) => show_status(&state, mode),
-            Ok(Command::Unseen) => show_unseen(&state),
-            Ok(Command::Undo) => {
+        let step = parse_command(&line).and_then(|command| {
+            interpret(&state, command, |s| match cached.take() {
+                Some(a) => Ok(a),
+                None => engine.advise(s),
+            })
+        });
+        let action = match step {
+            Err(e) => {
+                error(&e);
+                continue;
+            }
+            Ok(Step::Quit) => return None,
+            Ok(Step::Show(info)) => {
+                match info {
+                    Info::Unseen => show_unseen(&state),
+                    Info::UnseenNumber(n) => show_unseen_number(&state, n),
+                    Info::Status => show_status(&state, mode),
+                    Info::Help => print_help(),
+                }
+                continue;
+            }
+            Ok(Step::Undo) => {
                 match state.undo() {
                     Some(m) => {
                         println!(
@@ -150,37 +147,18 @@ pub fn play_round(mut state: GameState, mode: Mode) -> Option<Vec<Player>> {
                 }
                 hinted_at = None;
                 cached = None;
+                continue;
             }
-            Ok(Command::Recommend) => {
-                if player != Player::ME {
-                    error(i18n::msg().recommend_only_on_turn);
-                } else {
-                    let advice = match cached.take() {
-                        Some(a) => Some(a),
-                        None => match engine.advise(&state) {
-                            Ok(a) => Some(a),
-                            Err(e) => {
-                                error(&e);
-                                None
-                            }
-                        },
-                    };
-                    if let Some(a) = advice {
-                        match advice_to_action(&a) {
-                            Some(action) => {
-                                let result = state.apply(action);
-                                report(result, &state, mode);
-                            }
-                            None => error(i18n::msg().no_recommendation),
-                        }
-                    }
+            Ok(Step::AskSide(tile)) => match ask_side(tile) {
+                Some(side) => Action::Play(tile, side),
+                None => {
+                    println!("{}", yellow(&format!("{}.", i18n::msg().cancelled)));
+                    continue;
                 }
-            }
-            Ok(Command::Pass) => {
-                let result = state.apply(Action::Pass);
-                report(result, &state, mode);
-            }
-            Ok(Command::Play(tile, side)) => handle_play(&mut state, tile, side, mode),
-        }
+            },
+            Ok(Step::Apply(action)) => action,
+        };
+        let result = state.apply(action);
+        report(result, &state, mode);
     }
 }

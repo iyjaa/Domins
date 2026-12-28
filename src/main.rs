@@ -11,11 +11,24 @@ use domins::rules::Variant;
 use domins::sim::SimConfig;
 use domins::versus::VersusConfig;
 
+/// `println!` panics when the reader goes away (`domins ... | head`).
+/// Exit quietly instead.
+fn exit_quietly_on_broken_pipe() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.to_string().contains("Broken pipe") {
+            std::process::exit(0);
+        }
+        default(info);
+    }));
+}
+
 fn main() {
+    exit_quietly_on_broken_pipe();
     // Fixed language detection of arguments for runtime messages in game.
     i18n::set_lang(i18n::lang_from_args(std::env::args_os().skip(1)));
 
-    // Don't use i18n::configure_cli to keep Clap's help in English & consistent.
+    // Clap's help stays in English.
     let command = Cli::command();
 
     let matches = match command.try_get_matches_from(std::env::args_os()) {
@@ -33,6 +46,8 @@ fn main() {
                 "{}: {}",
                 messages.cli_error_label, messages.cli_invalid_args
             );
+            // Clap's own message names the option and the accepted values.
+            eprint!("{error}");
             std::process::exit(exit_code);
         }
     };

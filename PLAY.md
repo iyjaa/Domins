@@ -11,7 +11,7 @@ domins play [options]
 | `-d`, `--duo` | Duo mode | yes |
 | `-s`, `--solo` | Solo mode | |
 | `-r`, `--rules <rules>` | `standard` or `spilang` (`-m`, `--mode` still work) | `standard` |
-| `-f`, `--first <1-4>` | First player | asked |
+| `-f`, `--first <1-4>` | First player (first round only) | asked |
 | `-l`, `--lang <en\|id>` | Language | `en` |
 | `--tui` | Full-screen interface | off |
 | `--explain` | Show statistics behind each recommendation | off |

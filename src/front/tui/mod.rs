@@ -2,13 +2,13 @@
 use crate::board::Side;
 use crate::endgame;
 use crate::engine::{Advice, Budget, Engine, Scored};
+use crate::flow::{Info, Step, interpret};
 use crate::flow::{
-    Opener, Tone, chance_tone, my_pips, next_to_ask, opener, possible_winners, resolve_play,
-    verdict_message,
+    Opener, Tone, chance_tone, my_pips, next_to_ask, opener, possible_winners, verdict_message,
 };
 use crate::front::POLICY;
 use crate::i18n::{self, fill};
-use crate::input::{Command, parse_command, parse_tiles};
+use crate::input::{parse_command, parse_tiles};
 use crate::knowledge::Knowledge;
 use crate::live_chance::current_chance;
 use crate::mode::{Finish, Mode};
@@ -16,7 +16,6 @@ use crate::moves::Action;
 use crate::player::Player;
 use crate::result::parse_remaining;
 use crate::rng::time_seed;
-use crate::round::advice_to_action;
 use crate::rules::{OpeningRule, Variant};
 use crate::state::GameState;
 use ratatui::DefaultTerminal;
@@ -24,7 +23,7 @@ use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers
 use ratatui::style::Color;
 
 mod view;
-use view::{compact_stats, tr};
+use view::compact_stats;
 
 struct App {
     mode: Mode,
@@ -181,35 +180,14 @@ impl App {
         let Some(state) = self.state.as_mut() else {
             return;
         };
-        let mine = state.current_player() == Player::ME;
-        let action = match parse_command(line) {
-            Err(e) => return self.log.push((Color::Red, e)),
-            Ok(Command::Play(tile, side)) => match resolve_play(state, tile, side) {
-                Some(a) => a,
-                None => {
-                    self.pending = Some(tile);
-                    return;
-                }
-            },
-            Ok(Command::Pass) => Action::Pass,
-            Ok(Command::Recommend) if !mine => {
-                return self
-                    .log
-                    .push((Color::Red, i18n::msg().recommend_only_on_turn.to_string()));
-            }
-            Ok(Command::Recommend) => {
-                let advice = self.engine.advise(state);
-                match advice.map(|a| advice_to_action(&a)) {
-                    Ok(Some(a)) => a,
-                    Ok(None) => {
-                        return self
-                            .log
-                            .push((Color::Red, i18n::msg().no_recommendation.to_string()));
-                    }
-                    Err(e) => return self.log.push((Color::Red, e)),
-                }
-            }
-            Ok(Command::Undo) => {
+        let engine = &mut self.engine;
+        let step =
+            parse_command(line).and_then(|command| interpret(state, command, |s| engine.advise(s)));
+        match step {
+            Err(e) => self.log.push((Color::Red, e)),
+            Ok(Step::Apply(action)) => self.play(action),
+            Ok(Step::AskSide(tile)) => self.pending = Some(tile),
+            Ok(Step::Undo) => {
                 match state.undo() {
                     Some(m) => {
                         let text = fill(i18n::msg().undo_move, &[&m.describe(self.mode)]);
@@ -217,19 +195,25 @@ impl App {
                     }
                     None => self.log.push((Color::Red, i18n::msg().no_undo.to_string())),
                 }
-                return self.refresh();
+                self.refresh();
             }
-            Ok(Command::Unseen) => {
-                let k = Knowledge::from_state(state);
-                return self.log.push((Color::Cyan, join(k.unseen())));
-            }
-            Ok(Command::UnseenNumber(n)) => {
-                let k = Knowledge::from_state(state);
+            Ok(Step::Show(info)) => self.show(info),
+            Ok(Step::Quit) => {}
+        }
+    }
+
+    fn show(&mut self, info: Info) {
+        let Some(state) = self.state.as_ref() else {
+            return;
+        };
+        let k = Knowledge::from_state(state);
+        match info {
+            Info::Unseen => self.log.push((Color::Cyan, join(k.unseen()))),
+            Info::UnseenNumber(n) => {
                 let text = format!("{n}: {}", join(&k.unseen_with(n)));
-                return self.log.push((Color::Cyan, text));
+                self.log.push((Color::Cyan, text));
             }
-            Ok(Command::Status) => {
-                let k = Knowledge::from_state(state);
+            Info::Status => {
                 for p in Player::all().into_iter().filter(|&p| p != Player::ME) {
                     let text = fill(
                         i18n::msg().player_status,
@@ -241,16 +225,11 @@ impl App {
                     );
                     self.log.push((Color::Cyan, text));
                 }
-                return;
             }
-            Ok(Command::Help) => {
-                return self
-                    .log
-                    .push((Color::Cyan, "34 [ki|ka] p r u s b 3b x q".into()));
-            }
-            Ok(Command::Quit) => return,
-        };
-        self.play(action);
+            Info::Help => self
+                .log
+                .push((Color::Cyan, i18n::msg().tui_help.to_string())),
+        }
     }
 
     fn play(&mut self, action: Action) {
@@ -265,7 +244,7 @@ impl App {
                     Action::Pass => "pass".to_string(),
                 };
                 let ends = state.board().ends().map_or(String::new(), |(l, r)| {
-                    format!(" → {} {l} · {r}", tr("ujung", "ends"))
+                    format!(" → {} {l} · {r}", i18n::msg().tui_ends)
                 });
                 self.log
                     .push((Color::Green, format!("OK: {who} {what}{ends}")));
@@ -287,7 +266,7 @@ impl App {
                 if line.is_empty() {
                     self.pending = None;
                 } else {
-                    let text = format!("{} {l} / {r}", tr("Ketik", "Type"));
+                    let text = format!("{} {l} / {r}", i18n::msg().tui_type);
                     self.log.push((Color::Red, text));
                 }
                 return;
@@ -337,7 +316,7 @@ impl App {
         let target = |side: Side| {
             state.board().ends().map_or(String::new(), |(l, r)| {
                 let n = if side == Side::Left { l } else { r };
-                format!(" → {} {n}", tr("panjat", "attach to"))
+                format!(" → {} {n}", i18n::msg().tui_attach)
             })
         };
         let advice = self.engine.advise(state);
@@ -347,12 +326,12 @@ impl App {
         self.hint = match advice {
             Ok(Advice::MustPass) => m.no_matching_tile_hint.to_string(),
             Ok(Advice::OnlyMove(t, s)) => {
-                format!("{}: {t}{}", tr("Satu-satunya", "Only move"), target(s))
+                format!("{}: {t}{}", i18n::msg().tui_only_move, target(s))
             }
             Ok(Advice::Ranked { options, .. }) => options.first().map_or(String::new(), |o| {
                 format!(
                     "{}: {}{} ({:.0}%) · r",
-                    tr("Saran", "Best"),
+                    i18n::msg().tui_best,
                     o.tile,
                     target(o.side),
                     o.score * 100.0
@@ -413,7 +392,7 @@ impl App {
             return "Enter / q".to_string();
         }
         if let (Some(tile), Some((l, r))) = (self.pending, state.board().ends()) {
-            let ask = tr("panjat angka mana?", "attach to which number?");
+            let ask = i18n::msg().tui_which_number;
             return format!("{tile}: {ask} {l} / {r}");
         }
         match self.asking {

@@ -33,7 +33,7 @@ impl App {
             .as_ref()
             .and_then(|s| s.board().ends())
             .map_or(String::new(), |(l, r)| {
-                format!(" {}: {l} · {r} ", tr("Ujung", "Ends"))
+                format!(" {}: {l} · {r} ", i18n::msg().tui_ends_title)
             });
         let block = Block::bordered()
             .title(title.bold())
@@ -103,7 +103,7 @@ pub(super) fn compact_stats(
         } else {
             let gap = options[0].score - o.score;
             if gap <= options[0].std_error.hypot(o.std_error) {
-                tr("setara", "equal").to_string()
+                i18n::msg().tui_equal.to_string()
             } else {
                 format!("-{:.1}", gap * 100.0)
             }
@@ -111,10 +111,10 @@ pub(super) fn compact_stats(
         format!(
             "{}{} {:.0}% · pass {:.0} · {} {:.0} · {last}",
             o.tile,
-            target(o.side).replace(tr(" → panjat ", " → attach to "), "→"),
+            target(o.side).replace(&format!(" → {} ", i18n::msg().tui_attach), "→"),
             o.score * 100.0,
             o.next_pass_rate * 100.0,
-            tr("kunci", "lock"),
+            i18n::msg().tui_lock,
             o.locked_rate * 100.0,
         )
     });
@@ -244,7 +244,7 @@ fn snake(row: &[(u8, u8)], width: u16) -> Vec<Line<'static>> {
 
 /// My hand on one line, with the same number colors as the table.
 fn hand_line(tiles: &[crate::tile::Tile]) -> Line<'static> {
-    let mut spans = vec![Span::from(tr("Batu: ", "Hand: "))];
+    let mut spans = vec![Span::from(i18n::msg().tui_hand)];
     for tile in tiles {
         let text = tile.to_string();
         let mut digits = text.bytes().filter(u8::is_ascii_digit).map(|b| b - b'0');
@@ -253,13 +253,4 @@ fn hand_line(tiles: &[crate::tile::Tile]) -> Line<'static> {
         }
     }
     Line::from(spans)
-}
-
-/// Short texts that only this screen needs, in the two supported languages.
-pub(super) fn tr(id: &'static str, en: &'static str) -> &'static str {
-    if i18n::msg().side_left == "kiri" {
-        id
-    } else {
-        en
-    }
 }

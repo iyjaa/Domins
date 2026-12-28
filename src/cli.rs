@@ -69,11 +69,21 @@ pub enum Commands {
         mode: Mode,
 
         /// Number of simulation rounds
-        #[arg(short, long, default_value_t = 200)]
+        #[arg(
+            short,
+            long,
+            default_value_t = 200,
+            value_parser = clap::builder::RangedU64ValueParser::<usize>::new().range(1..)
+        )]
         games: usize,
 
         /// Sampled worlds per engine decision
-        #[arg(short, long, default_value_t = 100)]
+        #[arg(
+            short,
+            long,
+            default_value_t = 100,
+            value_parser = clap::builder::RangedU64ValueParser::<usize>::new().range(1..)
+        )]
         worlds: usize,
 
         /// Engine policy
@@ -112,7 +122,12 @@ pub enum Commands {
         mode: Mode,
 
         /// Number of deals; each is played twice with seats swapped
-        #[arg(short, long, default_value_t = 1000)]
+        #[arg(
+            short,
+            long,
+            default_value_t = 1000,
+            value_parser = clap::builder::RangedU64ValueParser::<usize>::new().range(1..)
+        )]
         games: usize,
 
         /// Opening rule
