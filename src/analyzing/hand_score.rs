@@ -15,6 +15,7 @@ pub struct HandScore {
     pub baseline: f64,
     /// Standard error of the estimate.
     pub error: f64,
+    /// Number of sampled deals.
     pub samples: usize,
 }
 

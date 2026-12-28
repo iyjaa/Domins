@@ -10,16 +10,24 @@ use crate::rules::OpeningRule;
 use crate::sim::{Hands, bot_action, deal, first_player};
 use crate::state::GameState;
 
+/// Settings for [`run`].
 #[derive(Clone, Copy, Debug)]
 pub struct VersusConfig {
+    /// First policy.
     pub a: PolicyRef,
+    /// Second policy.
     pub b: PolicyRef,
+    /// Solo or duo.
     pub mode: Mode,
+    /// Opening rule of every round.
     pub rule: OpeningRule,
+    /// Number of deals. Each is played twice with seats swapped.
     pub deals: usize,
+    /// Same seed and settings give the same result.
     pub seed: u64,
 }
 
+/// Result of [`run`].
 #[derive(Clone, Copy, Debug)]
 pub struct VersusResult {
     /// Average share of wins for policy A, from 0.0 to 1.0.
@@ -35,7 +43,9 @@ pub struct Round {
     pub deal: usize,
     /// True when A sits in seats 1 and 3, false for seats 2 and 4.
     pub a_first: bool,
+    /// Player who opened.
     pub first: Player,
+    /// True if the board ended up blocked.
     pub blocked: bool,
     /// Share of winners in A's seats.
     pub a_score: f64,

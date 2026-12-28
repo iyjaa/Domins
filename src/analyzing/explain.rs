@@ -6,10 +6,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
+/// Turns the statistics behind recommendations on or off.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
 }
 
+/// Whether statistics are shown.
 pub fn enabled() -> bool {
     ENABLED.load(Ordering::Relaxed)
 }

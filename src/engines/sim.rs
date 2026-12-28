@@ -14,10 +14,14 @@ const MAX_TURNS: usize = 200;
 
 pub(crate) type Hands = [Vec<Tile>; 4];
 
+/// Settings for [`run`].
 #[derive(Clone, Copy, Debug)]
 pub struct SimConfig {
+    /// Opening rule of every round.
     pub rule: OpeningRule,
+    /// Number of deals.
     pub games: usize,
+    /// Solo or duo.
     pub mode: Mode,
     /// Number of sampled worlds per engine decision.
     pub worlds: usize,
@@ -25,11 +29,14 @@ pub struct SimConfig {
     pub engine_policy: PolicyRef,
     /// How the three other players (and baseline P0) actually play.
     pub opponent_policy: PolicyRef,
+    /// Same seed and settings give the same result.
     pub seed: u64,
 }
 
+/// Result of [`run`].
 #[derive(Clone, Copy, Debug)]
 pub struct SimResult {
+    /// Number of deals played.
     pub games: usize,
     /// Average score (win 1, tie 0.5) when P0 plays like a regular bot.
     pub baseline: f64,

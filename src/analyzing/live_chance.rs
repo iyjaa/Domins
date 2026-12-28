@@ -18,6 +18,7 @@ pub struct Chance {
     pub value: f64,
     /// Standard error of the estimate.
     pub error: f64,
+    /// Number of sampled worlds.
     pub samples: usize,
 }
 

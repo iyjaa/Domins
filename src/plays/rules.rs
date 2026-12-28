@@ -26,6 +26,7 @@ impl OpeningRule {
         }
     }
 
+    /// Whether `tile` may be the first tile on the board.
     pub fn allows(&self, tile: Tile) -> bool {
         match self {
             OpeningRule::Free => true,
@@ -45,6 +46,7 @@ impl OpeningRule {
             .collect()
     }
 
+    /// Short description in the current language.
     pub fn describe(&self) -> String {
         match self {
             OpeningRule::Free => crate::i18n::msg().opening_rule_free.to_string(),
@@ -83,6 +85,7 @@ pub enum Variant {
 }
 
 impl Variant {
+    /// The opening rule that applies in the given round (starting at 1).
     pub fn opening_rule(&self, round: u32) -> OpeningRule {
         match self {
             Variant::Standard => OpeningRule::Free,

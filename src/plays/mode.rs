@@ -3,9 +3,12 @@ use crate::tile::Tile;
 use std::fmt;
 use std::str::FromStr;
 
+/// Who wins together.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
+    /// P1 and P3 against P2 and P4.
     Duo,
+    /// Every player for themselves.
     Solo,
 }
 
@@ -15,7 +18,11 @@ pub enum Finish {
     /// A player plays all their tiles.
     Emptied(Player),
     /// The board is blocked. Contains each player's remaining pip total.
-    Blocked { pips: [u32; 4] },
+    /// Nobody can play. `pips` is the total left in each hand.
+    Blocked {
+        /// Pips left in each hand.
+        pips: [u32; 4],
+    },
 }
 
 impl Finish {

@@ -2,6 +2,7 @@
 pub struct Rng(u64);
 
 impl Rng {
+    /// Creates a generator. The same seed gives the same sequence.
     pub fn new(seed: u64) -> Rng {
         // A zero seed causes xorshift to get stuck, so replace it.
         Rng(if seed == 0 {
@@ -11,6 +12,7 @@ impl Rng {
         })
     }
 
+    /// Returns the next 64-bit number.
     pub fn next_u64(&mut self) -> u64 {
         let mut x = self.0;
         x ^= x >> 12;
@@ -28,6 +30,7 @@ impl Rng {
         (self.next_u64() % n as u64) as usize
     }
 
+    /// Shuffles a slice in place (Fisher-Yates).
     pub fn shuffle<T>(&mut self, items: &mut [T]) {
         for i in (1..items.len()).rev() {
             let j = self.below(i + 1);

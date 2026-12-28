@@ -4,20 +4,26 @@ use crate::player::Player;
 use crate::tile::Tile;
 use std::fmt;
 
+/// What a player does on their turn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Action {
+    /// Place a tile on one end.
     Play(Tile, Side),
+    /// Skip the turn: no legal tile.
     Pass,
 }
 
 /// One history entry: who did what.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Move {
+    /// Who acted.
     pub player: Player,
+    /// What they did.
     pub action: Action,
 }
 
 impl Move {
+    /// A move that places a tile.
     pub fn play(player: Player, tile: Tile, side: Side) -> Move {
         Move {
             player,
@@ -25,6 +31,7 @@ impl Move {
         }
     }
 
+    /// A move that passes.
     pub fn pass(player: Player) -> Move {
         Move {
             player,
@@ -32,6 +39,7 @@ impl Move {
         }
     }
 
+    /// The tile played, or `None` for a pass.
     pub fn tile(&self) -> Option<Tile> {
         match self.action {
             Action::Play(tile, _) => Some(tile),
@@ -39,6 +47,7 @@ impl Move {
         }
     }
 
+    /// True if the move was a pass.
     pub fn is_pass(&self) -> bool {
         self.action == Action::Pass
     }

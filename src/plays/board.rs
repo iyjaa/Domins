@@ -1,14 +1,19 @@
 use crate::tile::Tile;
 use std::fmt;
 
+/// One of the two open ends of the board.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Side {
+    /// The left end.
     Left,
+    /// The right end.
     Right,
 }
 
+/// Why a tile could not be placed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PlaceError {
+    /// The tile does not match that end.
     DoesNotFit,
 }
 
@@ -27,14 +32,17 @@ pub struct Board {
 }
 
 impl Board {
+    /// Creates an empty board.
     pub fn new() -> Board {
         Board { ends: None }
     }
 
+    /// The open numbers as `(left, right)`, or `None` while empty.
     pub fn ends(&self) -> Option<(u8, u8)> {
         self.ends
     }
 
+    /// True before the first tile is played.
     pub fn is_empty(&self) -> bool {
         self.ends.is_none()
     }

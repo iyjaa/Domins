@@ -17,7 +17,9 @@ type Hands = [Vec<Tile>; 4];
 /// Engine work limits: stop when time expires or enough worlds are sampled.
 #[derive(Clone, Copy, Debug)]
 pub struct Budget {
+    /// Stop sampling once this much time has passed.
     pub time: Duration,
+    /// Stop sampling after this many worlds.
     pub max_worlds: usize,
 }
 
@@ -30,12 +32,16 @@ impl Default for Budget {
     }
 }
 
+/// One candidate move and what the simulations measured for it.
 #[derive(Clone, Copy, Debug)]
 pub struct Scored {
+    /// Tile to play.
     pub tile: Tile,
+    /// End of the board to play it on.
     pub side: Side,
     /// Estimated win chance, from 0.0 to 1.0.
     pub score: f64,
+    /// Standard error of `score`. Gaps smaller than this may be noise.
     pub std_error: f64,
     /// Share of worlds where the next player passes right after this move.
     pub next_pass_rate: f64,
@@ -51,6 +57,7 @@ struct Outcome {
     locked: bool,
 }
 
+/// Result of [`Engine::advise`].
 #[derive(Clone, Debug)]
 pub enum Advice {
     /// No legal moves are available.
@@ -58,9 +65,19 @@ pub enum Advice {
     /// Only one move is available, so evaluation is skipped.
     OnlyMove(Tile, Side),
     /// Two or more moves, ordered from highest to lowest score.
-    Ranked { options: Vec<Scored>, worlds: usize },
+    Ranked {
+        /// Candidate moves, best first.
+        options: Vec<Scored>,
+        /// Number of worlds that were sampled.
+        worlds: usize,
+    },
 }
 
+/// Recommends moves by Monte Carlo sampling.
+///
+/// Each sampled "world" is one possible split of the unseen tiles that agrees
+/// with the recorded passes. Every candidate move is played out in the same
+/// worlds, so the comparison is fair.
 pub struct Engine {
     mode: Mode,
     budget: Budget,
@@ -69,6 +86,8 @@ pub struct Engine {
 }
 
 impl Engine {
+    /// Creates an engine. It models players with [`Greedy`](crate::policy::Greedy)
+    /// until [`Engine::with_policy`] is called.
     pub fn new(mode: Mode, budget: Budget, seed: u64) -> Engine {
         Engine {
             mode,
@@ -84,6 +103,11 @@ impl Engine {
         self
     }
 
+    /// Ranks the legal moves for your turn.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the round is over or it is not your turn.
     pub fn advise(&mut self, state: &GameState) -> Result<Advice, String> {
         if state.is_over() {
             return Err(crate::i18n::msg().err_game_over.to_string());

@@ -1,8 +1,10 @@
 use std::fmt;
 use std::str::FromStr;
 
+/// Highest number on a tile (double-six set).
 pub const MAX_PIP: u8 = 6;
 
+/// A domino tile. `2-5` and `5-2` are the same tile.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Tile {
     low: u8,
@@ -21,14 +23,17 @@ impl Tile {
         })
     }
 
+    /// The smaller number.
     pub fn low(&self) -> u8 {
         self.low
     }
 
+    /// The larger number.
     pub fn high(&self) -> u8 {
         self.high
     }
 
+    /// True if both numbers are equal.
     pub fn is_double(&self) -> bool {
         self.low == self.high
     }

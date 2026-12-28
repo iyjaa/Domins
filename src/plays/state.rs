@@ -4,6 +4,7 @@ use crate::player::Player;
 use crate::rules::OpeningRule;
 use crate::tile::Tile;
 
+/// Tiles each player is dealt.
 pub const HAND_SIZE: usize = 7;
 
 /// Primary record for one round. Only original data is stored
@@ -18,6 +19,11 @@ pub struct GameState {
 }
 
 impl GameState {
+    /// Starts a round from your seven tiles and the opening player.
+    ///
+    /// # Errors
+    ///
+    /// Fails unless `hand` holds seven different tiles.
     pub fn new(hand: &[Tile], first: Player) -> Result<GameState, String> {
         if hand.len() != HAND_SIZE {
             return Err(crate::i18n::fill(
@@ -48,6 +54,7 @@ impl GameState {
         self
     }
 
+    /// The opening rule of this round.
     pub fn rule(&self) -> OpeningRule {
         self.rule
     }
@@ -68,10 +75,12 @@ impl GameState {
             .find(|&p| self.tiles_played_by(p) == HAND_SIZE)
     }
 
+    /// The board as it is now.
     pub fn board(&self) -> Board {
         self.board
     }
 
+    /// All moves so far, oldest first.
     pub fn history(&self) -> &[Move] {
         &self.history
     }
@@ -85,6 +94,7 @@ impl GameState {
         p
     }
 
+    /// Whether the tile is already on the board.
     pub fn is_played(&self, tile: Tile) -> bool {
         self.history.iter().any(|m| m.tile() == Some(tile))
     }
@@ -98,6 +108,7 @@ impl GameState {
             .collect()
     }
 
+    /// How many tiles `player` has put down.
     pub fn tiles_played_by(&self, player: Player) -> usize {
         self.history
             .iter()

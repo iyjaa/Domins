@@ -25,6 +25,7 @@ pub struct Knowledge {
 }
 
 impl Knowledge {
+    /// Derives the knowledge from a round.
     pub fn from_state(state: &GameState) -> Knowledge {
         let mut lacks = [0u8; N];
         let mut banned: [Vec<Tile>; N] = Default::default();
@@ -69,10 +70,12 @@ impl Knowledge {
         self.unseen.iter().copied().filter(|t| t.fits(n)).collect()
     }
 
+    /// Tiles left in the hand of `player`.
     pub fn remaining(&self, player: Player) -> usize {
         self.remaining[player.index()]
     }
 
+    /// Tiles that are neither played nor yours.
     pub fn unseen(&self) -> &[Tile] {
         &self.unseen
     }

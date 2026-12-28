@@ -16,6 +16,9 @@ pub use greedy::Greedy;
 pub use lock_aware::LockAware;
 pub use random::Random;
 
+/// A strategy for choosing a move.
+///
+/// A policy sees its own hand and public information only, through [`View`].
 pub trait Policy: fmt::Debug + Sync {
     /// Name used on the command line. Must be unique.
     fn name(&self) -> &'static str;

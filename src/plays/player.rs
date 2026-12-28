@@ -1,6 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
+/// Number of players at the table.
 pub const PLAYER_COUNT: u8 = 4;
 
 /// Players 0-3. P0 = you, P2 = your partner, P1 and P3 = opponents.
@@ -8,8 +9,10 @@ pub const PLAYER_COUNT: u8 = 4;
 pub struct Player(u8);
 
 impl Player {
+    /// You: player 1.
     pub const ME: Player = Player(1);
 
+    /// Player number 1 to 4, or `None` if out of range.
     pub fn new(n: u8) -> Option<Player> {
         if (1..=PLAYER_COUNT).contains(&n) {
             Some(Player(n))
@@ -18,6 +21,7 @@ impl Player {
         }
     }
 
+    /// Position from 0 to 3, for indexing arrays.
     pub fn index(&self) -> usize {
         (self.0 - 1) as usize
     }
@@ -27,6 +31,7 @@ impl Player {
         Player(self.0 % PLAYER_COUNT + 1)
     }
 
+    /// The teammate in duo mode.
     pub fn partner(&self) -> Player {
         Player((self.0 + 1) % PLAYER_COUNT + 1)
     }
@@ -36,6 +41,7 @@ impl Player {
         self.0 % 2 == other.0 % 2
     }
 
+    /// All players in turn order.
     pub fn all() -> [Player; 4] {
         [Player(1), Player(2), Player(3), Player(4)]
     }

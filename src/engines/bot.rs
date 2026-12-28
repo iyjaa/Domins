@@ -25,6 +25,7 @@ impl Memory {
         self.lack[player.index()]
     }
 
+    /// Records a played tile: the board just before and just after it.
     pub fn note_play(&mut self, player: Player, before: Board, after: Board) {
         if let Some((l, r)) = after.ends() {
             for end in [l, r] {
@@ -35,12 +36,14 @@ impl Memory {
         }
     }
 
+    /// Records a pass, which shows that `player` has neither number on the ends.
     pub fn note_pass(&mut self, player: Player, board: Board) {
         if let Some((l, r)) = board.ends() {
             self.lack[player.index()] |= (1 << l) | (1 << r);
         }
     }
 
+    /// Rebuilds the memory by replaying the history of a round.
     pub fn from_state(state: &GameState) -> Memory {
         let mut memory = Memory::default();
         let mut board = Board::new();
@@ -62,14 +65,19 @@ impl Memory {
 /// Information available to a player when choosing a move.
 /// Other players' hands are hidden; only their tile counts are visible.
 pub struct View<'a> {
+    /// Solo or duo.
     pub mode: Mode,
+    /// Current board.
     pub board: Board,
+    /// The player who is choosing.
     pub me: Player,
     /// Private so that a policy cannot peek at other players' tiles.
     hands: &'a [Vec<Tile>; 4],
     /// Number of played tiles containing each number.
     pub played_count: [u8; 7],
+    /// Total pips of all tiles played so far.
     pub played_pips: u32,
+    /// What everyone has shown through plays and passes.
     pub memory: Memory,
 }
 

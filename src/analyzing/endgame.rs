@@ -18,12 +18,16 @@ pub enum Verdict {
     Unknown,
 }
 
+/// Estimate for a blocked round.
 #[derive(Clone, Debug)]
 pub struct Analysis {
+    /// Your remaining pips.
     pub my_pips: u32,
     /// Minimum and maximum possible pips for each player.
     pub bounds: [(u32, u32); 4],
+    /// Tiles left in each hand.
     pub remaining: [usize; 4],
+    /// Who wins, as far as it can be told.
     pub verdict: Verdict,
 }
 
@@ -90,6 +94,7 @@ fn estimate(state: &GameState, k: &Knowledge, mode: Mode, samples: usize, seed: 
     }
 }
 
+/// Judges a blocked round by sampling the hidden tiles.
 pub fn analyze(state: &GameState, mode: Mode, samples: usize, seed: u64) -> Analysis {
     let k = Knowledge::from_state(state);
     let my_pips: u32 = state.my_hand().iter().map(|t| t.pips() as u32).sum();
