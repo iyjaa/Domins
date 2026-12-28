@@ -3,6 +3,8 @@
 ![Rust](https://img.shields.io/badge/built_with-Rust-orange)
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
+[![crates.io](https://img.shields.io/crates/v/domins.svg)](https://crates.io/crates/domins)
+[![docs.rs](https://docs.rs/domins/badge.svg)](https://docs.rs/domins)
 
 Domins is a terminal sandbox written in Rust for researching gaple and experimenting with move policies. It uses pure computation, no LLM.
 
