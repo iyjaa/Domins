@@ -13,14 +13,17 @@
 //! use domins::rules::OpeningRule;
 //! use domins::tile::Tile;
 //!
-//! # let hand: Vec<Tile> = [(0, 0), (1, 2), (3, 4), (5, 6), (1, 1), (2, 2), (3, 3)]
-//! #     .iter()
-//! #     .map(|&(a, b)| Tile::new(a, b).unwrap())
-//! #     .collect();
-//! let score = hand_chance(&hand, Player::ME, Mode::Duo, OpeningRule::Free, 200, 1)
-//!     .expect("a valid hand");
-//! assert_eq!(score.baseline, 0.5);
-//! assert!(score.chance >= 0.0 && score.chance <= 1.0);
+//! fn main() -> Result<(), String> {
+//!     let hand: Vec<Tile> = ["00", "12", "34", "56", "11", "22", "33"]
+//!         .iter()
+//!         .map(|text| text.parse())
+//!         .collect::<Result<_, _>>()?;
+//!     let score = hand_chance(&hand, Player::ME, Mode::Duo, OpeningRule::Free, 200, 1)
+//!         .expect("a valid hand");
+//!     assert_eq!(score.baseline, 0.5);
+//!     assert!(score.chance >= 0.0 && score.chance <= 1.0);
+//!     Ok(())
+//! }
 //! ```
 //!
 //! It returns `None` for a hand that is not seven different tiles, for zero

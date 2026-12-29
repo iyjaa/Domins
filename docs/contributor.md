@@ -14,6 +14,44 @@ A move typed by a user goes through `front::input` (parse), `front::flow`
 (decide what it means), and [`GameState::apply`](crate::state::GameState::apply)
 (validate and record).
 
+# Follow one move through the code
+
+Take the line `05 l`, typed during P2's turn.
+
+1. `front::input::parse_command` turns the text into a command: play 0-5, left.
+2. `front::flow::interpret` decides what to do with it. If a tile fits both
+   ends and no side was given, the interface asks.
+3. [`GameState::apply`](crate::state::GameState::apply) checks the move. A
+   refused move leaves the state unchanged.
+4. The interface shows the board and asks
+   [`live_chance`](crate::live_chance) for a new estimate.
+5. On your turn, [`Engine::advise`](crate::engine::Engine::advise) ranks your
+   moves.
+
+Only step 3 changes the state. Undo removes the last entry from the history,
+and everything else is derived from that history again.
+
+# Ideas that are kept on purpose
+
+- **No hidden information.** A policy gets a [`View`](crate::bot::View), which
+  cannot reach other hands. Keep new accessors public information only.
+- **Repeatable runs.** Random choices come from [`Rng`](crate::rng::Rng) with
+  a seed. Do not add another source of randomness to simulations.
+- **Refuse impossible input.** New rules must work with the checks in
+  `GameState::apply`.
+- **Two languages.** Text shown to players belongs in `i18n.rs`.
+
+# Where tests live
+
+Unit tests sit at the bottom of each file. Command-line tests are in
+`tests/cli.rs`. The examples in these docs are tests too.
+
+```text
+cargo test                       # everything
+cargo test policy                # tests with "policy" in their name
+cargo doc --no-deps              # build these pages
+```
+
 # Add a built-in policy
 
 1. Create a file in `src/engines/policy/` with a type implementing

@@ -15,22 +15,24 @@
 //! use domins::state::GameState;
 //! use domins::tile::Tile;
 //!
-//! # let hand: Vec<Tile> = [(0, 0), (1, 2), (3, 4), (5, 6), (1, 1), (2, 2), (3, 3)]
-//! #     .iter()
-//! #     .map(|&(a, b)| Tile::new(a, b).unwrap())
-//! #     .collect();
-//! let mut state = GameState::new(&hand, Player::ME)?;
+//! fn main() -> Result<(), String> {
+//!     let hand: Vec<Tile> = ["00", "12", "34", "56", "11", "22", "33"]
+//!         .iter()
+//!         .map(|text| text.parse())
+//!         .collect::<Result<_, _>>()?;
+//!     let mut state = GameState::new(&hand, Player::ME)?;
 //!
-//! state.apply(Action::Play(hand[1], Side::Left))?; // You play 1-2.
-//! assert_eq!(state.board().ends(), Some((1, 2)));
-//! assert_eq!(state.current_player(), Player::ME.next());
+//!     state.apply(Action::Play(hand[1], Side::Left))?; // You play 1-2.
+//!     assert_eq!(state.board().ends(), Some((1, 2)));
+//!     assert_eq!(state.current_player(), Player::ME.next());
 //!
-//! // The same tile cannot be played twice.
-//! assert!(state.apply(Action::Play(hand[1], Side::Left)).is_err());
+//!     // The same tile cannot be played twice.
+//!     assert!(state.apply(Action::Play(hand[1], Side::Left)).is_err());
 //!
-//! state.undo();
-//! assert!(state.history().is_empty());
-//! # Ok::<(), String>(())
+//!     state.undo();
+//!     assert!(state.history().is_empty());
+//!     Ok(())
+//! }
 //! ```
 
 use crate::board::{Board, Side};

@@ -12,20 +12,22 @@
 //! use domins::state::GameState;
 //! use domins::tile::Tile;
 //!
-//! # let hand: Vec<Tile> = [(0, 0), (1, 2), (3, 4), (5, 6), (1, 1), (2, 2), (3, 3)]
-//! #     .iter()
-//! #     .map(|&(a, b)| Tile::new(a, b).unwrap())
-//! #     .collect();
-//! let mut state = GameState::new(&hand, Player::ME)?;
-//! state.apply(Action::Play(hand[1], Side::Left))?; // Ends: 1 and 2.
-//! state.apply(Action::Pass)?; // P2 passes.
+//! fn main() -> Result<(), String> {
+//!     let hand: Vec<Tile> = ["00", "12", "34", "56", "11", "22", "33"]
+//!         .iter()
+//!         .map(|text| text.parse())
+//!         .collect::<Result<_, _>>()?;
+//!     let mut state = GameState::new(&hand, Player::ME)?;
+//!     state.apply(Action::Play(hand[1], Side::Left))?; // Ends: 1 and 2.
+//!     state.apply(Action::Pass)?; // P2 passes.
 //!
-//! let p2 = Player::ME.next();
-//! let known = Knowledge::from_state(&state);
-//! assert!(known.lacks_number(p2, 1) && known.lacks_number(p2, 2));
-//! assert!(!known.can_hold(p2, Tile::new(2, 6).unwrap()));
-//! assert_eq!(known.remaining(p2), 7);
-//! # Ok::<(), String>(())
+//!     let p2 = Player::ME.next();
+//!     let known = Knowledge::from_state(&state);
+//!     assert!(known.lacks_number(p2, 1) && known.lacks_number(p2, 2));
+//!     assert!(!known.can_hold(p2, Tile::new(2, 6).unwrap()));
+//!     assert_eq!(known.remaining(p2), 7);
+//!     Ok(())
+//! }
 //! ```
 
 use crate::board::Board;

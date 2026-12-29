@@ -2,6 +2,8 @@ Play, experiment, and try your own ideas. You do not need to edit Domins.
 
 # Command line
 
+New here? Read [`crate::guide::start`] first.
+
 ```bash
 cargo install domins
 
@@ -13,11 +15,42 @@ domins sim -g 1000 --seed 1       # measure the engine
 
 Use `domins <command> --help` for every option.
 
-# Recommend a move
+# Run an experiment
 
-```rust
+Question: is `lock-aware` really better than `greedy`?
+
+```text
+domins versus -a lock-aware -b greedy -g 2000 --seed 1 --csv result.csv
+```
+
+```text
+lock-aware (A) vs greedy (B), duo mode, 2000 deals x 2 seatings
+Seed: 1
+A lock-aware: 59.1% (+-0.7)
+B greedy: 40.9% (+-0.7)
+```
+
+The gap from 50% is far more than twice the error, so it is not luck under
+these settings. Another mode or opening rule may give another answer.
+
+The CSV file has one row per round:
+
+```text
+seed,policy_a,policy_b,mode,deal,a_seats,first_player,blocked,a_score
+1,lock-aware,greedy,duo,1,1+3,4,true,1
+1,lock-aware,greedy,duo,1,2+4,4,false,0
+```
+
+Here the first deal was won by `lock-aware` from seats 1 and 3, and lost from
+seats 2 and 4. Keep both rows of a deal together when computing errors.
+
+# Recommend a move from code
+
+This is a complete program. Add the library with `cargo add domins`.
+
+```
 use domins::board::Side;
-use domins::engine::{Budget, Engine};
+use domins::engine::{Advice, Budget, Engine};
 use domins::mode::Mode;
 use domins::moves::Action;
 use domins::player::Player;
@@ -26,23 +59,33 @@ use domins::state::GameState;
 use domins::tile::Tile;
 use std::time::Duration;
 
-// Your seven tiles.
-let hand: Vec<Tile> = [(0, 0), (1, 2), (3, 4), (5, 6), (1, 1), (2, 2), (3, 3)]
-    .iter()
-    .map(|&(a, b)| Tile::new(a, b).unwrap())
-    .collect();
-let mut state = GameState::new(&hand, Player::ME)?;
+fn main() -> Result<(), String> {
+    // Your seven tiles.
+    let hand: Vec<Tile> = ["00", "12", "34", "56", "11", "22", "33"]
+        .iter()
+        .map(|text| text.parse())
+        .collect::<Result<_, _>>()?;
 
-// Record the moves as they happen at the table.
-state.apply(Action::Play(hand[0], Side::Left))?;
+    // P4 opens with 0-1, so it is then your turn.
+    let p4 = Player::new(4).unwrap();
+    let mut state = GameState::new(&hand, p4)?;
+    state.apply(Action::Play("01".parse()?, Side::Left))?;
 
-// Back on your turn, ask the engine.
-let budget = Budget { time: Duration::from_millis(100), max_worlds: 200 };
-let mut engine = Engine::new(Mode::Duo, budget, 1).with_policy(&LockAware);
-if state.current_player() == Player::ME {
-    println!("{:?}", engine.advise(&state)?);
+    let budget = Budget { time: Duration::from_millis(100), max_worlds: 200 };
+    let mut engine = Engine::new(Mode::Duo, budget, 1).with_policy(&LockAware);
+
+    match engine.advise(&state)? {
+        Advice::MustPass => println!("pass"),
+        Advice::OnlyMove(tile, side) => println!("only move: {tile} {side:?}"),
+        Advice::Ranked { options, worlds } => {
+            for o in options {
+                println!("{} {:?}: {:.0}%", o.tile, o.side, o.score * 100.0);
+            }
+            println!("{worlds} worlds");
+        }
+    }
+    Ok(())
 }
-# Ok::<(), String>(())
 ```
 
 # Write your own policy

@@ -1,6 +1,16 @@
 //! Domins is a terminal sandbox for researching gaple (Indonesian dominoes)
 //! and experimenting with move policies.
 //!
+//! # Start here
+//!
+//! | You want to | Read |
+//! |---|---|
+//! | Learn gaple and play a first round | [`guide::start`] |
+//! | Compare strategies or write your own | [`guide::user`] |
+//! | Change Domins itself | [`guide::contributor`] |
+//!
+//! # The library
+//!
 //! Most people want the command-line tool: `cargo install domins`.
 //! The library exposes the same building blocks:
 //!
@@ -8,11 +18,6 @@
 //! - [`versus`]: play two policies against each other on the same deals.
 //! - [`sim`]: measure the recommendation engine over many rounds.
 //! - [`state`]: the board, turns, and validation of moves.
-//!
-//! # Guides
-//!
-//! - [`guide::user`]: play, experiment, and write your own policy or rule.
-//! - [`guide::contributor`]: how the code is organised and how to contribute.
 //!
 //! # Comparing two policies
 //!
