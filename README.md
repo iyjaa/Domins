@@ -168,4 +168,6 @@ Fork the repo, create a branch, run `cargo test`, and open a pull request.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+Licensed under either of:
+- Apache License ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
