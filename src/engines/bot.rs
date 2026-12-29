@@ -1,3 +1,28 @@
+//! What a player can know, used by policies.
+//!
+//! [`View`] is everything a [`Policy`](crate::policy::Policy) may look at when it
+//! chooses a move. It never exposes another player's tiles.
+//!
+//! | Item | Meaning |
+//! |---|---|
+//! | `mode`, `board`, `me` | Solo or duo, the open ends, and the seat choosing. |
+//! | [`View::own_hand`] | The tiles of that seat. |
+//! | [`View::hand_size`] | How many tiles any seat holds. |
+//! | `played_count[n]` | Played tiles that contain number `n` (7 exist). |
+//! | `played_pips` | Pips of all played tiles. |
+//! | `memory` | Numbers each player has opened or passed on. |
+//!
+//! [`Memory`] stores numbers as bits. To test whether a player passed on `n`:
+//!
+//! ```
+//! use domins::bot::Memory;
+//! use domins::player::Player;
+//!
+//! let memory = Memory::default();
+//! let passed_on_3 = memory.passed(Player::ME) & (1 << 3) != 0;
+//! assert!(!passed_on_3);
+//! ```
+
 use crate::board::Board;
 use crate::mode::Mode;
 use crate::moves::Action;

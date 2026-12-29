@@ -1,3 +1,18 @@
+//! Seats at the table.
+//!
+//! Four seats take turns in the order P1, P2, P3, P4. P1 ([`Player::ME`]) is you.
+//! In duo mode P3 is your partner.
+//!
+//! ```
+//! use domins::player::Player;
+//!
+//! let me = Player::ME;
+//! assert_eq!(me.index(), 0); // Arrays are indexed from 0.
+//! assert_eq!(me.next(), Player::new(2).unwrap());
+//! assert_eq!(me.partner(), Player::new(3).unwrap());
+//! assert!(Player::new(5).is_none());
+//! ```
+
 use std::fmt;
 use std::str::FromStr;
 

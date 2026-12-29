@@ -1,3 +1,33 @@
+//! Measures the engine over many rounds.
+//!
+//! [`run`] answers "does following the engine help?". Each deal is played twice:
+//! once with P1 playing like the other bots, and once with P1 following the
+//! engine. `diff_error` is the standard error of the difference.
+//!
+//! This measures the engine, not a policy. To compare two policies directly, use
+//! [`versus`](crate::versus).
+//!
+//! ```
+//! use domins::mode::Mode;
+//! use domins::policy::{Greedy, LockAware};
+//! use domins::rules::OpeningRule;
+//! use domins::sim::{self, SimConfig};
+//!
+//! let result = sim::run(
+//!     &SimConfig {
+//!         rule: OpeningRule::Free,
+//!         games: 3,
+//!         mode: Mode::Duo,
+//!         worlds: 10,
+//!         engine_policy: &LockAware,
+//!         opponent_policy: &Greedy,
+//!         seed: 1,
+//!     },
+//!     |done, total| println!("{done}/{total}"),
+//! );
+//! assert_eq!(result.games, 3);
+//! ```
+
 use crate::bot::{self, Memory, View};
 use crate::engine::{Advice, Budget, Engine};
 use crate::mode::{Finish, Mode};

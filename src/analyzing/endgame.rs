@@ -1,3 +1,17 @@
+//! Verdict for a blocked board.
+//!
+//! After a blocked round you may not know what the others hold. [`analyze`] first
+//! checks whether the result is already certain from the lowest and highest pip
+//! totals each player could have. If it is not, it estimates the chance by
+//! sampling.
+//!
+//! | [`Verdict`] | Meaning |
+//! |---|---|
+//! | `SureWin` | No opponent can have as few pips as you. |
+//! | `SureLoss` | An opponent certainly has fewer pips than your side. |
+//! | `Chance` | Estimated chance of winning. |
+//! | `Unknown` | The history does not allow any deal. |
+
 use crate::engine::sample_world;
 use crate::knowledge::Knowledge;
 use crate::mode::{Finish, Mode};

@@ -1,8 +1,27 @@
 //! Strategies for choosing a move.
 //!
-//! To add a built-in one:
-//! 1. Create a file in this folder with a type that implements [`Policy`].
-//! 2. Declare the module below and add the type to [`POLICIES`].
+//! A policy gets the legal moves and picks one. Three are built in:
+//!
+//! | Policy | Behaviour |
+//! |---|---|
+//! | [`Greedy`] | Plays the tile with the most pips. |
+//! | [`LockAware`] | Also weighs staying playable, blocking, and helping the partner. |
+//! | [`Random`] | Any legal move. A baseline for experiments. |
+//!
+//! Implement [`Policy`] to write your own, and use [`find`] to look one up by
+//! name.
+//!
+//! ```
+//! use domins::policy::{self, POLICIES};
+//!
+//! assert_eq!(policy::find("lock-aware").unwrap().name(), "lock-aware");
+//! for p in POLICIES {
+//!     println!("{}", p.name());
+//! }
+//! ```
+//!
+//! To add a built-in policy, create a file in `src/engines/policy/`, declare the
+//! module in `mod.rs`, and add the type to [`POLICIES`].
 
 use crate::board::Side;
 use crate::bot::View;

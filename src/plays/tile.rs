@@ -1,3 +1,23 @@
+//! Domino tiles.
+//!
+//! A [`Tile`] has two numbers from 0 to [`MAX_PIP`]. Order does not matter, so
+//! `2-5` and `5-2` are equal. The full set, [`Tile::all`], has 28 tiles.
+//!
+//! ```
+//! use domins::tile::Tile;
+//!
+//! let tile = Tile::new(5, 2).unwrap();
+//! assert_eq!((tile.low(), tile.high(), tile.pips()), (2, 5, 7));
+//!
+//! // Placed on an open 2, the new open number is 5.
+//! assert!(tile.fits(2));
+//! assert_eq!(tile.other_side(2), Some(5));
+//!
+//! // Text input accepts several spellings.
+//! assert_eq!("2-5".parse::<Tile>().unwrap(), tile);
+//! assert_eq!(Tile::all().len(), 28);
+//! ```
+
 use std::fmt;
 use std::str::FromStr;
 

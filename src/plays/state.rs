@@ -1,3 +1,38 @@
+//! State of a round and move validation.
+//!
+//! [`GameState`] is what you know about one round: your own seven tiles, who
+//! opened, and every move so far. Other hands are never stored.
+//!
+//! Call [`GameState::apply`] for each move at the table. It rejects a move, and
+//! leaves the state unchanged, when the move cannot happen: a tile that does not
+//! fit or was already played, a tile that contradicts an earlier pass, or a pass
+//! that leaves no possible way to deal the unseen tiles.
+//!
+//! ```
+//! use domins::board::Side;
+//! use domins::moves::Action;
+//! use domins::player::Player;
+//! use domins::state::GameState;
+//! use domins::tile::Tile;
+//!
+//! # let hand: Vec<Tile> = [(0, 0), (1, 2), (3, 4), (5, 6), (1, 1), (2, 2), (3, 3)]
+//! #     .iter()
+//! #     .map(|&(a, b)| Tile::new(a, b).unwrap())
+//! #     .collect();
+//! let mut state = GameState::new(&hand, Player::ME)?;
+//!
+//! state.apply(Action::Play(hand[1], Side::Left))?; // You play 1-2.
+//! assert_eq!(state.board().ends(), Some((1, 2)));
+//! assert_eq!(state.current_player(), Player::ME.next());
+//!
+//! // The same tile cannot be played twice.
+//! assert!(state.apply(Action::Play(hand[1], Side::Left)).is_err());
+//!
+//! state.undo();
+//! assert!(state.history().is_empty());
+//! # Ok::<(), String>(())
+//! ```
+
 use crate::board::{Board, Side};
 use crate::moves::{Action, Move};
 use crate::player::Player;

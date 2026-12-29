@@ -1,3 +1,16 @@
+//! Small seeded random generator.
+//!
+//! A small xorshift64* generator, so that runs can be repeated from a seed and no
+//! extra dependency is needed. It is not suitable for security.
+//!
+//! ```
+//! use domins::rng::Rng;
+//!
+//! let (mut a, mut b) = (Rng::new(7), Rng::new(7));
+//! assert_eq!(a.next_u64(), b.next_u64());
+//! assert!(a.below(6) < 6);
+//! ```
+
 /// Simple xorshift64* pseudorandom generator. Suitable for simulations, not security.
 pub struct Rng(u64);
 

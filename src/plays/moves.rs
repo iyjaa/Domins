@@ -1,3 +1,23 @@
+//! Actions and move history.
+//!
+//! An [`Action`] is what a player wants to do. A [`Move`] is that action recorded
+//! together with the player, as kept in
+//! [`GameState::history`](crate::state::GameState::history).
+//!
+//! ```
+//! use domins::board::Side;
+//! use domins::moves::Move;
+//! use domins::player::Player;
+//! use domins::tile::Tile;
+//!
+//! let tile = Tile::new(1, 4).unwrap();
+//! let played = Move::play(Player::ME, tile, Side::Left);
+//! assert_eq!(played.tile(), Some(tile));
+//!
+//! let passed = Move::pass(Player::ME.next());
+//! assert!(passed.is_pass());
+//! ```
+
 use crate::board::Side;
 use crate::mode::Mode;
 use crate::player::Player;

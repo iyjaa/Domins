@@ -1,3 +1,28 @@
+//! The board and its two open ends.
+//!
+//! Only the two open numbers matter for the rules, so a [`Board`] stores those
+//! and not the whole chain. A tile is placed on the [`Side::Left`] or
+//! [`Side::Right`] end.
+//!
+//! ```
+//! use domins::board::{Board, Side};
+//! use domins::tile::Tile;
+//!
+//! let mut board = Board::new();
+//! board.place(Tile::new(2, 5).unwrap(), Side::Left).unwrap();
+//! assert_eq!(board.ends(), Some((2, 5)));
+//!
+//! board.place(Tile::new(5, 6).unwrap(), Side::Right).unwrap();
+//! assert_eq!(board.ends(), Some((2, 6)));
+//!
+//! // 3-4 fits neither end, so the board stays as it was.
+//! assert!(board.legal_sides(Tile::new(3, 4).unwrap()).is_empty());
+//! ```
+//!
+//! [`Board`] knows nothing about opening rules. Use
+//! [`GameState::legal_moves`](crate::state::GameState::legal_moves) when a rule
+//! may restrict the first tile.
+
 use crate::tile::Tile;
 use std::fmt;
 

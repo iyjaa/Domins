@@ -1,4 +1,9 @@
-//! Explains a recommendation with numbers measured in the simulations.
+//! Short text explaining a recommendation.
+//!
+//! Turns the numbers behind a recommendation into short text: the two best
+//! moves, the gap between them, and how many worlds were sampled. It is off by
+//! default and is switched on with [`set_enabled`] (the `--explain` option).
+
 use crate::board::Side;
 use crate::engine::Scored;
 use crate::i18n::{self, fill};

@@ -1,4 +1,30 @@
-//! Head-to-head: two policies play each other directly, without the engine.
+//! Head-to-head comparison of two policies.
+//!
+//! Each deal is played twice, with the two policies swapping seats, so that
+//! neither gets better cards. [`run`] returns the win share of policy `a`;
+//! [`run_with`] also reports every [`Round`], for example to export it.
+//!
+//! ```
+//! use domins::mode::Mode;
+//! use domins::policy::{Greedy, Random};
+//! use domins::rules::OpeningRule;
+//! use domins::versus::{self, VersusConfig};
+//!
+//! let config = VersusConfig {
+//!     a: &Greedy,
+//!     b: &Random,
+//!     mode: Mode::Solo,
+//!     rule: OpeningRule::Free,
+//!     deals: 20,
+//!     seed: 1,
+//! };
+//! let mut blocked = 0;
+//! let result = versus::run_with(&config, |round| blocked += usize::from(round.blocked));
+//! println!("{:.1}% with {blocked} blocked rounds", result.a_score * 100.0);
+//! ```
+//!
+//! A share within about two `std_error` of 50% is not evidence that one policy is
+//! better. In solo mode each policy controls two opposite seats.
 
 use crate::bot;
 use crate::mode::{Finish, Mode};

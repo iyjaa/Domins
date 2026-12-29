@@ -1,3 +1,25 @@
+//! Game variants and opening rules.
+//!
+//! Rules differ only in which tile may open a round. A [`Variant`] is the game a
+//! user picks, and it gives an [`OpeningRule`] for each round.
+//!
+//! | Variant | Round 1 | Later rounds |
+//! |---|---|---|
+//! | [`Variant::Standard`] | any tile | any tile |
+//! | [`Variant::Spilang`] | 0-0 | a double |
+//!
+//! ```
+//! use domins::rules::{OpeningRule, Variant};
+//! use domins::tile::Tile;
+//!
+//! let first = Variant::Spilang.opening_rule(1);
+//! assert!(first.allows(Tile::new(0, 0).unwrap()));
+//! assert!(!first.allows(Tile::new(6, 6).unwrap()));
+//!
+//! assert_eq!(Variant::Spilang.opening_rule(2), OpeningRule::MustPlayDouble);
+//! assert_eq!(Variant::Standard.opening_rule(2), OpeningRule::Free);
+//! ```
+
 use crate::tile::Tile;
 use std::fmt;
 use std::str::FromStr;

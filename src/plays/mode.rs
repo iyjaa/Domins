@@ -1,3 +1,25 @@
+//! Solo and duo, and how a round is won.
+//!
+//! A round ends as [`Finish::Emptied`] when someone plays their last tile, or as
+//! [`Finish::Blocked`] after four passes in a row. [`Mode`] turns that into
+//! winners. When blocked, the lowest hand wins, and in duo mode the win also
+//! counts for that player's partner.
+//!
+//! ```
+//! use domins::mode::{Finish, Mode};
+//! use domins::player::Player;
+//!
+//! let [p1, _, p3, _] = Player::all();
+//! let blocked = Finish::Blocked { pips: [9, 4, 3, 8] };
+//!
+//! // P3 holds the fewest pips.
+//! assert_eq!(Mode::Duo.winners(blocked), vec![p3]);
+//!
+//! // `value` is the score from one player's point of view, from 0.0 to 1.0.
+//! assert_eq!(Mode::Duo.value(p1, blocked), 1.0); // P3 is P1's partner.
+//! assert_eq!(Mode::Solo.value(p1, blocked), 0.0);
+//! ```
+
 use crate::player::Player;
 use crate::tile::Tile;
 use std::fmt;

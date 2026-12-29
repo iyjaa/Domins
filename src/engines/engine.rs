@@ -1,3 +1,22 @@
+//! Move recommendations.
+//!
+//! For your turn, [`Engine::advise`] works like this:
+//!
+//! 1. Guess the hidden hands so that they agree with every pass (one "world").
+//! 2. Play each of your legal moves in that same world to the end of the round.
+//! 3. Repeat until the [`Budget`] runs out, then rank the moves by win share.
+//!
+//! The answer is an [`Advice`]: nothing to play, one forced move, or a ranked
+//! list of [`Scored`] moves. The estimate depends on how well the chosen
+//! [`Policy`](crate::policy::Policy) matches the real players. The worlds are
+//! also not sampled perfectly uniformly, so use the numbers to compare moves
+//! rather than as exact odds.
+//!
+//! The same seed gives the same result only if `max_worlds`, not the time limit,
+//! ends the search.
+//!
+//! See the [user guide](crate::guide::user) for a complete example.
+
 use crate::board::{Board, Side};
 use crate::bot::{self, Memory, View};
 use crate::knowledge::Knowledge;

@@ -1,3 +1,12 @@
+//! Win chance during a round.
+//!
+//! [`current_chance`] estimates your win chance in the middle of a round. It
+//! guesses the hidden hands in a way that agrees with the recorded passes, plays
+//! each guess to the end, and averages the results.
+//!
+//! The result has an `error`. Treat two chances closer than about twice that
+//! value as equal. `None` means the round is over or no guess fits the history.
+
 use crate::board::Board;
 use crate::bot::{self, Memory, View};
 use crate::engine::sample_world;

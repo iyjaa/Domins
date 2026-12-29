@@ -1,3 +1,33 @@
+//! What the history reveals about hidden tiles.
+//!
+//! Passing reveals something: the player has neither open number. [`Knowledge`]
+//! collects this from the history, together with which tiles are still unseen
+//! and how many tiles each player holds.
+//!
+//! ```
+//! use domins::board::Side;
+//! use domins::knowledge::Knowledge;
+//! use domins::moves::Action;
+//! use domins::player::Player;
+//! use domins::state::GameState;
+//! use domins::tile::Tile;
+//!
+//! # let hand: Vec<Tile> = [(0, 0), (1, 2), (3, 4), (5, 6), (1, 1), (2, 2), (3, 3)]
+//! #     .iter()
+//! #     .map(|&(a, b)| Tile::new(a, b).unwrap())
+//! #     .collect();
+//! let mut state = GameState::new(&hand, Player::ME)?;
+//! state.apply(Action::Play(hand[1], Side::Left))?; // Ends: 1 and 2.
+//! state.apply(Action::Pass)?; // P2 passes.
+//!
+//! let p2 = Player::ME.next();
+//! let known = Knowledge::from_state(&state);
+//! assert!(known.lacks_number(p2, 1) && known.lacks_number(p2, 2));
+//! assert!(!known.can_hold(p2, Tile::new(2, 6).unwrap()));
+//! assert_eq!(known.remaining(p2), 7);
+//! # Ok::<(), String>(())
+//! ```
+
 use crate::board::Board;
 use crate::moves::Action;
 use crate::player::{PLAYER_COUNT, Player};

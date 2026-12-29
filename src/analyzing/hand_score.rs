@@ -1,3 +1,31 @@
+//! Win chance of a dealt hand.
+//!
+//! [`hand_chance`] answers "how good are these seven tiles?" before the round
+//! starts. It deals the other tiles at random many times and lets
+//! [`LockAware`](crate::policy::LockAware) play all four seats.
+//!
+//! Compare `chance` with `baseline`, the average without looking at the tiles.
+//!
+//! ```
+//! use domins::hand_score::hand_chance;
+//! use domins::mode::Mode;
+//! use domins::player::Player;
+//! use domins::rules::OpeningRule;
+//! use domins::tile::Tile;
+//!
+//! # let hand: Vec<Tile> = [(0, 0), (1, 2), (3, 4), (5, 6), (1, 1), (2, 2), (3, 3)]
+//! #     .iter()
+//! #     .map(|&(a, b)| Tile::new(a, b).unwrap())
+//! #     .collect();
+//! let score = hand_chance(&hand, Player::ME, Mode::Duo, OpeningRule::Free, 200, 1)
+//!     .expect("a valid hand");
+//! assert_eq!(score.baseline, 0.5);
+//! assert!(score.chance >= 0.0 && score.chance <= 1.0);
+//! ```
+//!
+//! It returns `None` for a hand that is not seven different tiles, for zero
+//! samples, or when the opening rule makes the hand impossible.
+
 use crate::mode::Mode;
 use crate::player::Player;
 use crate::policy;
